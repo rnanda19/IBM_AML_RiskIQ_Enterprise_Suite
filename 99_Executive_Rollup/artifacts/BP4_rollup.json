@@ -1,0 +1,23 @@
+{
+ "unit": "BP4",
+ "title": "Structuring & Smurfing Detection",
+ "question": "Which transactions look like structuring below reporting thresholds?",
+ "headline_label": "Test PR-AUC",
+ "headline_value": "0.1253",
+ "headline_raw": 0.12528983335770155,
+ "champion": "XGBoost",
+ "verdict": "PASS",
+ "criteria_met": 10,
+ "criteria_total": 10,
+ "fp_savings_usd": 4232784,
+ "exposure_usd": 65000000,
+ "investigator_hours": 65120,
+ "fewer_fp_alerts": 260479,
+ "additional_cases": 1300,
+ "source_files": [
+  "reports/bp4_structuring_smurfing_detection/bp4_notebook3_validation_report_li_medium.json",
+  "reports/bp4_structuring_smurfing_detection/bp4_notebook3_validation_report_hi_small.json",
+  "reports/bp4_structuring_smurfing_detection/MODEL_CARD.md (financial ASSUMPTION lines)"
+ ],
+ "feed_sha256": "b3940e24ddc13fc1e9bbda08800ed07e24859d395e877dd3fc3b6037605060d8"
+}

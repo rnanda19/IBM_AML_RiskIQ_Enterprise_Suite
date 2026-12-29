@@ -1,0 +1,6 @@
+statistic,value
+Resamples,2000.0
+Invalid resamples,0.0
+Bootstrap mean,3.1879537373457847
+CI95 low,3.156695401315344
+CI95 high,3.2187089123900723

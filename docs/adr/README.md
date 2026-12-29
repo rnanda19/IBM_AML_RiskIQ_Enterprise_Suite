@@ -8,3 +8,4 @@
 | [0005](0005-registry-alias-follows-governance.md) | The MLflow alias follows the two-gate verdict |
 | [0006](0006-ai-agents-through-governed-apis.md) | AI agents use read-only tools through the secured APIs |
 | [0007](0007-batch-scoring-never-raises-alerts.md) | Batch scoring never dispatches case alerts |
+| [0008](0008-one-feed-every-report-format.md) | One feed per unit renders every report format, stamped with the feed hash |

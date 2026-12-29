@@ -24,6 +24,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from aml_riskiq.reporting import unit_feeds as uf  # noqa: E402
+
 REPORTS = ROOT / "reports"
 SITE = ROOT / "site"
 README = ROOT / "README.md"
@@ -75,6 +78,45 @@ BPS = [
         "MODEL_CARD.md",
     ),
 ]
+# Section 12 report pack: one feed per unit -> every format, published under reports/<CODE>/
+PACK_FORMATS = [
+    ("html", "HTML", "html"),
+    ("pdf", "PDF", "pdf"),
+    ("word", "Word", "docx"),
+    ("excel", "Excel", "xlsx"),
+    ("powerpoint", "PowerPoint", "pptx"),
+    ("powerbi", "Power BI", "pbix"),
+]
+
+
+def pack_units() -> list[tuple[str, str, str]]:
+    """(code, repository folder, title) for every unit with a report pack, roll-up first."""
+    out = [("ROLLUP", uf.ROLLUP_FOLDER, "Executive roll-up")]
+    out += [(u.code, u.folder, f"{u.code} - {u.title}") for u in uf.UNITS]
+    return [o for o in out if (ROOT / o[1] / "reports").is_dir()]
+
+
+def pack_files() -> list[tuple[str, str, str, str]]:
+    """(code, format label, repository path, published path) for every file of every pack."""
+    out = []
+    for code, folder, _t in pack_units():
+        name = "Executive_Rollup_Report" if code == "ROLLUP" else f"{code}_Executive_Report"
+        for sub, label, ext in PACK_FORMATS:
+            fname = f"{code}_Power_BI_Dashboard.pbix" if sub == "powerbi" else f"{name}.{ext}"
+            rel = f"{folder}/reports/{sub}/{fname}"
+            if (ROOT / rel).exists():
+                out.append((code, label, rel, f"reports/{code}/{fname}"))
+    return out
+
+
+def criteria_summary() -> dict:
+    return json.loads(
+        (ROOT / uf.ROLLUP_FOLDER / "artifacts" / "99_Executive_Rollup_summary.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+
 FORMATS = {
     ".html": "Live dashboard",
     ".docx": "Word report",
@@ -168,6 +210,17 @@ def results() -> dict:
             "warning",
         ),
     ]
+    cs = criteria_summary()
+    kpis.insert(
+        0,
+        (
+            "Documented gate checks met",
+            f"{cs['criteria_met']} of {cs['criteria_total']}",
+            f"every unit's Gate 1 / Gate 2 checks from its saved validation report ({cs['units_pass']} of {cs['units']} "
+            "units PASS); documented thresholds, not pre-frozen criteria",
+            "good" if cs["criteria_met"] == cs["criteria_total"] else "bad",
+        ),
+    )
     return {
         "kpis": kpis,
         "generated": bp6["generated_at_utc"][:10],
@@ -204,7 +257,41 @@ def readme_block() -> str:
     lines += [f"| {k} | **{v}** | {n} |" for k, v, n, _ in r["kpis"]]
     lines += [
         "",
-        f"**Live reports** - dashboards open in the browser, Office files download ([all reports]({PAGES}/reports/)):",
+        "**The 6 business problems** (each unit's own folder holds its config, feed, card and report pack):",
+        "",
+        "| Unit | Question | Champion / method | Headline result | Verdict | Live report |",
+        "|---|---|---|---|---|---|",
+    ]
+    for rec in criteria_summary()["units_detail"]:
+        u = uf.BY_CODE[rec["unit"]]
+        r2 = json.loads(
+            (ROOT / uf.ROLLUP_FOLDER / "artifacts" / f"{u.code}_rollup.json").read_text(encoding="utf-8")
+        )
+        lines.append(
+            f"| [{u.code} {u.title}]({u.folder}/) | {u.question} | {r2['champion']} | {rec['headline_label']} "
+            f"**{rec['headline_value']}** ({rec['criteria_met']} of {rec['criteria_total']} gate checks) | {rec['verdict']} | "
+            f"[open]({PAGES}/reports/{u.code}/{u.code}_Executive_Report.html) |"
+        )
+    lines += [
+        "",
+        "**Live reports - one feed, every format** (same numbers and the same SHA-256 stamp in each; the `.pbix` is "
+        "an empty placeholder to build in Power BI Desktop):",
+        "",
+        "| Unit | " + " | ".join(lbl for _s, lbl, _e in PACK_FORMATS) + " |",
+        "|---|" + "---|" * len(PACK_FORMATS),
+    ]
+    files = pack_files()
+    for code, folder, title in pack_units():
+        cells = []
+        for _sub, label, _ext in PACK_FORMATS:
+            hit = [f for f in files if f[0] == code and f[1] == label]
+            cells.append(
+                f"[{'open' if label in ('HTML', 'PDF') else 'download'}]({PAGES}/{hit[0][3]})" if hit else "-"
+            )
+        lines.append(f"| [{title}]({folder}/reports/) | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        f"**Original executive packages** - dashboards open in the browser, Office files download ([all reports]({PAGES}/reports/)):",
         "",
         "| Business problem | Report | Open |",
         "|---|---|---|",
@@ -328,6 +415,15 @@ def index_page() -> str:
             f'{"target=_blank rel=noopener" if name.endswith((".html", ".pdf")) else "download"}>{e(label)}</a>'
             for _p, _t, _c, name, label in mine
         )
+        code = "ROLLUP" if pub == "bp6" else pub.upper()
+        for pcode in ([code, "BP6"] if pub == "bp6" else [code]):
+            for c2, label, _rel, pubpath in pack_files():
+                if c2 == pcode:
+                    tag = "Roll-up" if pcode == "ROLLUP" else pcode
+                    btns += (
+                        f'<a class="btn" style="--c:{colour}" href="{e(pubpath)}" '
+                        f'{"target=_blank rel=noopener" if label in ("HTML", "PDF") else "download"}>{e(tag)} pack · {e(label)}</a>'
+                    )
         btns += f'<a class="btn" style="--c:{colour}" href="{REPO}/blob/main/reports/{folder}/{card}">{e(card)}</a>'
         cards += (
             f'<article class="card" style="--c:{colour}"><div class="bp">{e(pub.upper())}</div>'
@@ -371,6 +467,7 @@ def published_files() -> list[str]:
         "docs/architecture/system_architecture.png",
     }
     files |= {f"{pub}/{name}" for pub, _t, _c, name, _l in report_files()}
+    files |= {pubpath for _c, _l, _r, pubpath in pack_files()}
     return sorted(files)
 
 
@@ -406,6 +503,12 @@ def pages() -> dict[str, str]:
         f'<td><a class="btn" href="../{pub}/{e(name)}" {"target=_blank rel=noopener" if name.endswith((".html", ".pdf")) else "download"}>'
         f'{"Open" if name.endswith((".html", ".pdf")) else "Download"}</a></td></tr>'
         for pub, title, _c, name, label in report_files()
+    )
+    rows += "".join(
+        f'<tr><td>{e(code)} report pack</td><td><b>{e(label)}</b><br><span style="color:#a3adc8;font-size:13px">{e(rel)}</span></td>'
+        f'<td><a class="btn" href="{e(pubpath.split("/", 1)[1])}" {"target=_blank rel=noopener" if label in ("HTML", "PDF") else "download"}>'
+        f'{"Open" if label in ("HTML", "PDF") else "Download"}</a></td></tr>'
+        for code, label, rel, pubpath in pack_files()
     )
     out["reports/index.html"] = _site_page(
         "Reports",
@@ -454,6 +557,9 @@ def deploy(target: Path) -> int:
         pkg = REPORTS / folder / "executive_package"
         if pkg.is_dir():
             shutil.copytree(pkg, target / pub)
+    for _c, _l, rel, pubpath in pack_files():
+        (target / pubpath).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, target / pubpath)
     missing = [f for f in published_files() if not (target / f).exists()]
     if missing:
         print("missing from the Pages artifact:", ", ".join(missing))

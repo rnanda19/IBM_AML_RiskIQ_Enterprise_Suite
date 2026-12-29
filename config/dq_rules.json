@@ -1,0 +1,31 @@
+{
+ "implemented_in": "src/aml_riskiq/monitoring/data_quality.py and drift_monitor.py",
+ "rules": [
+  {
+   "id": "DQ01",
+   "check": "validate_input_schema",
+   "rule": "every expected column present with the expected dtype"
+  },
+  {
+   "id": "DQ02",
+   "check": "missing_value_report",
+   "rule": "per-column missing-value rate reported"
+  },
+  {
+   "id": "DQ03",
+   "check": "out_of_range_report",
+   "rule": "numeric values outside the baseline's [1st, 99th] percentile band"
+  },
+  {
+   "id": "DQ04",
+   "check": "feature_drift_report",
+   "rule": "PSI < 0.10 no shift; 0.10-0.25 moderate; > 0.25 significant"
+  },
+  {
+   "id": "DQ05",
+   "check": "alert_volume_report",
+   "rule": "current/baseline alert ratio outside [0.5x, 2x] is anomalous"
+  }
+ ],
+ "results": "pending laptop run: the rules need the raw transaction files, which are not committed; run them on the laptop."
+}

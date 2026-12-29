@@ -1,0 +1,21 @@
+{
+ "unit": "BP6",
+ "title": "Enterprise Compliance Monitoring (platform roll-up)",
+ "question": "Do BP1-BP5's results reconcile into one compliance view?",
+ "headline_label": "Reconciliation verdict",
+ "headline_value": "PASS",
+ "headline_raw": "PASS",
+ "champion": "Pure roll-up (no model)",
+ "verdict": "PASS",
+ "criteria_met": 12,
+ "criteria_total": 12,
+ "fp_total_usd": 13877192,
+ "exposure_total_usd": 97950000,
+ "hours_total": 213496,
+ "cases_total": 1959,
+ "source_files": [
+  "reports/bp6_enterprise_compliance_monitoring/bp6_notebook3_platform_validation_report.json",
+  "reports/bp6_enterprise_compliance_monitoring/bp6_platform_source_data.json"
+ ],
+ "feed_sha256": "03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19"
+}

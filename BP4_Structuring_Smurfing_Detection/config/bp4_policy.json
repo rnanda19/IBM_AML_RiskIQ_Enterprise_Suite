@@ -1,0 +1,72 @@
+{
+ "unit": "BP4",
+ "title": "Structuring & Smurfing Detection",
+ "status": "documented thresholds - written in the unit's notebook 3 before the test split was scored; not a separately frozen policy file",
+ "primary_variant": "LI-Medium",
+ "random_seed": 42,
+ "criteria": [
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "feature_columns_correct_count",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "no_nulls_in_X_train_except_disclosed_ratio_column",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "no_nulls_in_X_test_except_disclosed_ratio_column",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "train_test_sizes_sum_to_total",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "stratification_preserved_within_20pct_relative",
+   "threshold": "test positive rate within 20% (relative) of train",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "champion_has_predict_proba",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "selected_threshold_is_finite_and_in_0_1",
+   "threshold": "saved decision threshold finite and in [0, 1]",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "near_threshold_flag_fit_on_train_only",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 2 statistical",
+   "criterion": "cv_ci95_lower_bound_clears_random_baseline",
+   "threshold": "CV CI95 lower bound > random-baseline score",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 2 statistical",
+   "criterion": "cv_coefficient_of_variation_under_0.60",
+   "threshold": "fold-to-fold coefficient of variation < 0.60",
+   "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  }
+ ],
+ "source_of_truth": [
+  "reports/bp4_structuring_smurfing_detection/"
+ ]
+}

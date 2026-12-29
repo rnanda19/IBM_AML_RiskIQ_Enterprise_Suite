@@ -1,0 +1,9 @@
+indicator,value,note,feed_sha256
+Test PR-AUC,0.1242,XGBoost; 242x the random baseline,fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf
+Precision,14.2%,at the saved threshold 0.9798,fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf
+Recall,17.9%,share of positive-labelled test rows flagged,fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf
+Two-gate verdict,PASS,Gate 1 structural + Gate 2 statistical,fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf
+Documented gate checks met,9 of 9,"LI-Medium; documented thresholds, not pre-frozen criteria",fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf
+FP-reduction savings (ASSUMPTION),$4.79M,"$4,792,239; 73,727 investigator hours",fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf
+Exposure scenario (ASSUMPTION),$15.95M,"$15,950,000; +319 additional positive examples",fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf
+Investigator hours (ASSUMPTION),"73,727","294,907 fewer false-positive alerts",fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf

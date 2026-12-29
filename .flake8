@@ -8,7 +8,8 @@
 # slice, line break before a binary operator) -- same exclusion black's own docs recommend.
 max-line-length = 120
 extend-ignore = E203, W503
-exclude = notebooks/, .ipynb_checkpoints, __pycache__, github_repo/
+# src/runtime/ holds the owner's WARP runtime files copied unchanged from Corporate Credit RiskIQ
+exclude = notebooks/, .ipynb_checkpoints, __pycache__, github_repo/, src/runtime/
 
 # src/reporting/report_builder.py is a long-form report-TEXT generator -- hundreds of real,
 # substantive f-string sentences (narrative explanations, methodology paragraphs, regulatory
@@ -24,3 +25,8 @@ per-file-ignores =
     # page / diagram templates: long HTML, CSS and SVG strings are clearer unwrapped
     scripts/build_site.py: E501
     docs/architecture/build_architecture.py: E501
+    # report-feed and governance generators: long report sentences and table literals read best unwrapped
+    src/aml_riskiq/reporting/unit_feeds.py: E501
+    src/aml_riskiq/reporting/exec_report.py: E501
+    scripts/build_report_pack.py: E501
+    scripts/build_governance.py: E501

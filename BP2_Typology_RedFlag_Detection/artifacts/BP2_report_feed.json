@@ -1,0 +1,368 @@
+{
+ "code": "BP2",
+ "title": "BP2 - Typology & Red-Flag Pattern Detection",
+ "verdict": "PASS - 9 of 9 documented gate checks met",
+ "headline": "RandomForest classifies 5 laundering typologies with a test macro-F1 of 0.4440, against 0.0812 for the single-typology baseline; verdict PASS. ASSUMPTION lines: $1.3K auto-typing and $1.10M typology confirmation, kept separate.",
+ "feed_sha256": "9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885",
+ "kpis": [
+  {
+   "label": "Test macro-F1",
+   "value": "0.4440",
+   "note": "RandomForest over 5 typologies",
+   "tone": "good"
+  },
+  {
+   "label": "Single-typology baseline macro-F1",
+   "value": "0.0812",
+   "note": "always 'FAN-OUT'"
+  },
+  {
+   "label": "CV mean macro-F1",
+   "value": "0.4637",
+   "note": "95% interval 0.4297 to 0.4977"
+  },
+  {
+   "label": "Two-gate verdict",
+   "value": "PASS",
+   "note": "Gate 1 structural + Gate 2 statistical",
+   "tone": "good"
+  },
+  {
+   "label": "Documented gate checks met",
+   "value": "9 of 9",
+   "note": "LI-Medium; documented thresholds, not pre-frozen criteria",
+   "tone": "good"
+  },
+  {
+   "label": "Auto-typing savings (ASSUMPTION)",
+   "value": "$1.3K",
+   "note": "$1,313; +101 cases auto-typed",
+   "tone": "warning"
+  },
+  {
+   "label": "Typology confirmation value (ASSUMPTION)",
+   "value": "$1.10M",
+   "note": "$1,104,000; 138 cases the old rule missed",
+   "tone": "warning"
+  },
+  {
+   "label": "Test patterns",
+   "value": "480",
+   "note": "held-out labelled patterns"
+  }
+ ],
+ "sections": [
+  {
+   "title": "Typology classification result",
+   "bullets": [
+    "Test macro-F1 0.4440 vs 0.0812 for always guessing FAN-OUT.",
+    "Cross-validation mean 0.4637 (95% interval 0.4297 to 0.4977).",
+    "CYCLE: recall 33.8% (baseline 0%), support 71.",
+    "FAN-IN: recall 56.1% (baseline 0%), support 82.",
+    "FAN-OUT: recall 69.7% (baseline 100%), support 122.",
+    "GATHER-SCATTER: recall 26.7% (baseline 0%), support 135.",
+    "RANDOM: recall 45.7% (baseline 0%), support 70."
+   ]
+  },
+  {
+   "title": "Documented gate checks",
+   "bullets": [
+    "9 of 9 documented gate checks met (overall verdict PASS)."
+   ]
+  },
+  {
+   "title": "Drivers",
+   "bullets": [
+    "Largest driver by mean absolute SHAP: receiver_distinct_counterparties_to_date."
+   ]
+  },
+  {
+   "title": "Financial scenarios (ASSUMPTION)",
+   "bullets": [
+    "Auto-typing efficiency $1.3K ($1,313).",
+    "Typology confirmation $1.10M ($1,104,000).",
+    "Kept on separate lines - different unit bases."
+   ]
+  }
+ ],
+ "tables": {
+  "criteria": {
+   "title": "Documented gate checks",
+   "rows": [
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "feature_columns_correct_count",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_train_excl_disclosed_ratio_col",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_test_excl_disclosed_ratio_col",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "train_test_sizes_sum_to_total",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "stratification_preserved_within_30pct_relative_per_class",
+     "threshold": "each class rate within 30% (relative) of train",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "champion_has_predict_proba",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "label_encoder_classes_match_this_run",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_ci95_lower_bound_clears_real_before_baseline",
+     "threshold": "CV CI95 lower bound > single-typology baseline score",
+     "observed": "CI95 low 0.4297 vs baseline 0.0812",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP2",
+     "variant": "LI-Medium",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_coefficient_of_variation_under_0.60",
+     "threshold": "fold-to-fold coefficient of variation < 0.60",
+     "observed": "CoV 0.0590",
+     "result": "Pass",
+     "source": "notebooks/bp2_typology_redflag_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    }
+   ]
+  },
+  "per_class": {
+   "title": "Per-typology test results",
+   "rows": [
+    {
+     "typology": "CYCLE",
+     "precision": 0.3116883117,
+     "recall": 0.338028169,
+     "f1_score": 0.3243243243,
+     "support": 71,
+     "baseline_recall": 0.0
+    },
+    {
+     "typology": "FAN-IN",
+     "precision": 0.4423076923,
+     "recall": 0.5609756098,
+     "f1_score": 0.4946236559,
+     "support": 82,
+     "baseline_recall": 0.0
+    },
+    {
+     "typology": "FAN-OUT",
+     "precision": 0.5821917808,
+     "recall": 0.6967213115,
+     "f1_score": 0.6343283582,
+     "support": 122,
+     "baseline_recall": 1.0
+    },
+    {
+     "typology": "GATHER-SCATTER",
+     "precision": 0.5373134328,
+     "recall": 0.2666666667,
+     "f1_score": 0.3564356436,
+     "support": 135,
+     "baseline_recall": 0.0
+    },
+    {
+     "typology": "RANDOM",
+     "precision": 0.3720930233,
+     "recall": 0.4571428571,
+     "f1_score": 0.4102564103,
+     "support": 70,
+     "baseline_recall": 0.0
+    }
+   ]
+  },
+  "class_counts": {
+   "title": "Labelled patterns by typology",
+   "rows": [
+    {
+     "typology": "GATHER-SCATTER",
+     "labelled_patterns": 541
+    },
+    {
+     "typology": "FAN-OUT",
+     "labelled_patterns": 489
+    },
+    {
+     "typology": "FAN-IN",
+     "labelled_patterns": 329
+    },
+    {
+     "typology": "CYCLE",
+     "labelled_patterns": 283
+    },
+    {
+     "typology": "RANDOM",
+     "labelled_patterns": 278
+    }
+   ]
+  },
+  "stage_a": {
+   "title": "Stage A candidate ranking",
+   "rows": [
+    {
+     "candidate": "RandomForest",
+     "test_macro_f1": 0.4439936785
+    },
+    {
+     "candidate": "CatBoost",
+     "test_macro_f1": 0.4392293895
+    },
+    {
+     "candidate": "XGBoost",
+     "test_macro_f1": 0.4331946855
+    },
+    {
+     "candidate": "LightGBM",
+     "test_macro_f1": 0.4253274364
+    }
+   ]
+  },
+  "cv_folds": {
+   "title": "Stage B cross-validation by fold",
+   "rows": [
+    {
+     "fold": "Fold 1",
+     "RandomForest": 0.4162985933,
+     "CatBoost": 0.4170308479
+    },
+    {
+     "fold": "Fold 2",
+     "RandomForest": 0.4824960884,
+     "CatBoost": 0.4779380557
+    },
+    {
+     "fold": "Fold 3",
+     "RandomForest": 0.4642612443,
+     "CatBoost": 0.4234608386
+    },
+    {
+     "fold": "Fold 4",
+     "RandomForest": 0.4761170208,
+     "CatBoost": 0.472028189
+    },
+    {
+     "fold": "Fold 5",
+     "RandomForest": 0.4792728368,
+     "CatBoost": 0.5175748019
+    }
+   ]
+  },
+  "shap": {
+   "title": "Top 10 drivers (mean absolute SHAP)",
+   "rows": [
+    {
+     "feature": "receiver_distinct_counterparties_to_date",
+     "mean_abs_shap": 0.0626021387
+    },
+    {
+     "feature": "sender_distinct_counterparties_to_date",
+     "mean_abs_shap": 0.0602456289
+    },
+    {
+     "feature": "receiver_hours_since_prev_txn",
+     "mean_abs_shap": 0.0324485181
+    },
+    {
+     "feature": "sender_txn_count_to_date",
+     "mean_abs_shap": 0.023732763
+    },
+    {
+     "feature": "sender_hours_since_prev_txn",
+     "mean_abs_shap": 0.0162969156
+    },
+    {
+     "feature": "receiver_txn_count_to_date",
+     "mean_abs_shap": 0.0161540133
+    },
+    {
+     "feature": "log_amount_paid",
+     "mean_abs_shap": 0.0124715259
+    },
+    {
+     "feature": "day_of_week",
+     "mean_abs_shap": 0.0104030204
+    },
+    {
+     "feature": "pair_prior_txn_count",
+     "mean_abs_shap": 0.0101178882
+    },
+    {
+     "feature": "hour",
+     "mean_abs_shap": 0.0089610795
+    }
+   ]
+  },
+  "financial": {
+   "title": "Financial scenario lines (ASSUMPTION)",
+   "rows": [
+    {
+     "line": "Auto-typing efficiency savings (ASSUMPTION)",
+     "value_usd": 1313
+    },
+    {
+     "line": "Typology confirmation value (ASSUMPTION)",
+     "value_usd": 1104000
+    }
+   ]
+  }
+ },
+ "assumptions": [
+  "Synthetic data: dataset-specific benchmark, not evidence of live-bank performance.",
+  "Dollar figures are the notebook's ASSUMPTION scenarios, not realised savings."
+ ]
+}

@@ -1,0 +1,5 @@
+variant,candidate,test_pr_auc
+LI-Medium,XGBoost,0.12528983335770155
+LI-Medium,CatBoost,0.10054818394642029
+LI-Medium,RandomForest,0.0767294309951752
+LI-Medium,LightGBM,0.0038419316005871

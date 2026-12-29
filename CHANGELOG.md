@@ -5,6 +5,36 @@ notebook/model work on each business problem live in `reports/<bp>/CHANGELOG.md`
 repository's own structure, hardening, and governance history, in the same plain-date style used on the
 a prior customer-intelligence-focused enterprise platform in this same methodology lineage.
 
+## 1.3.0 - 2026-12-30 (Corporate Credit RiskIQ features)
+- **Per-unit layout** (Corporate pattern, mapped - nothing moved, per `PROJECT_STRUCTURE_LOCKED.md`): `BP1_*/` ... `BP6_*/` and
+  `99_Executive_Rollup/`, each with `README.md`, `config/<unit>_policy.json` (documented gate thresholds), `artifacts/`
+  (report feed + criteria CSV), `docs/` unit card, `models/` and `notebooks/` pointers and
+  `reports/{word,excel,powerpoint,pdf,html,powerbi,charts}/` with a `reports/README.md` linking every format live on
+  Pages. Mapping in `PROJECT_STRUCTURE.md`.
+- **One feed -> every format** (ADR 0008, after Corporate ADR 0002): `src/aml_riskiq/reporting/exec_report.py` vendored
+  from Corporate Credit RiskIQ (credited; Crimson palette; new SHA-256 "same truth" stamp in Word, Excel, PowerPoint,
+  PDF, HTML and the Power BI pack), `unit_feeds.py` (each unit's feed reads only its own saved results; the financial
+  ASSUMPTION lines are verified against the unit's own card), an offline ECharts HTML template with a variant filter,
+  live tiles, searchable/sortable tables and light/dark theme. `scripts/build_report_pack.py` renders BP1-BP6 and the
+  executive roll-up (7 packs x Word, Excel with native charts, PowerPoint, PDF, HTML, Power BI placeholder `.pbix` +
+  star-schema CSVs + build guide). Charts come only from saved results.
+- **Executive roll-up:** per-unit `<unit>_rollup.json` feeds + `99_Executive_Rollup_summary.json`; roll-up script
+  `99_Executive_Rollup/notebooks/99_executive_rollup.py`; its figures equal each unit's (tested and checked).
+- **Gate-check scorecard:** 58 of 58 documented gate checks met (BP1 9, BP2 9, BP3 8, BP4 10, BP5 10, BP6 12) - read from
+  each unit's saved Gate 1 / Gate 2 results and labelled "documented thresholds", not pre-frozen criteria. Shown in the
+  README, the site and the roll-up.
+- **Governance pack** (`governance/`, `scripts/build_governance.py`): model inventory (artifact sidecars re-verified),
+  findings register (from `DEFECT_REGISTER.md`), evidence ledger, data dictionary, provenance log (raw-file hashes:
+  pending laptop run), policy change log, correction register, environment packages. **Platform config**
+  (`config/`): `pipeline_config.json`, `data_contract.json`, `dq_rules.json`.
+- **`src/runtime/`:** WARP runtime and temperature monitor copied unchanged from Corporate (linters skip the folder);
+  notebooks were not modified or re-executed.
+- **Consistency check** now also covers both packs of every unit and the roll-up (columns `pack-*`, section `ROLLUP`),
+  verifies one identical feed hash per pack and that every roll-up figure equals the unit's saved result: 0 conflicts.
+- **Site / README:** "The 6 business problems" table, live-report matrix (every unit x every format), end-to-end
+  workflow diagram, data and citation; Pages publishes the packs under `reports/<UNIT>/`. CI: pack, governance and
+  config `--check` steps; tests `tests/unit/test_report_pack.py`.
+
 ## 1.2.1 - 2026-12-29 (cross-format consistency)
 - `scripts/check_report_consistency.py`: for BP1-BP6 compares the saved results with the HTML dashboards (visible text
   and embedded data), Word, PowerPoint, Excel (values, formulas and their computed results), the BP6 PDF, the model /

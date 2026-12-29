@@ -1,0 +1,19 @@
+{
+ "unit": "BP2",
+ "title": "Typology & Red-Flag Pattern Detection",
+ "question": "Which laundering typology does a flagged pattern follow?",
+ "headline_label": "Test macro-F1",
+ "headline_value": "0.4440",
+ "headline_raw": 0.4439936784536049,
+ "champion": "RandomForest",
+ "verdict": "PASS",
+ "criteria_met": 9,
+ "criteria_total": 9,
+ "auto_typing_usd": 1313,
+ "confirmation_usd": 1104000,
+ "source_files": [
+  "reports/bp2_typology_redflag_detection/bp2_notebook3_validation_report_li_medium.json",
+  "reports/bp2_typology_redflag_detection/MODEL_CARD.md (financial ASSUMPTION lines)"
+ ],
+ "feed_sha256": "9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885"
+}

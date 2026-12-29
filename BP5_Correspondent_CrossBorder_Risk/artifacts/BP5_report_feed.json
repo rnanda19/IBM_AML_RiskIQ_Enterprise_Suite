@@ -1,0 +1,477 @@
+{
+ "code": "BP5",
+ "title": "BP5 - Correspondent Banking & Cross-Border Wire Risk",
+ "verdict": "PASS - 10 of 10 documented gate checks met",
+ "headline": "XGBoost reaches a test PR-AUC of 0.1399 (273x the random baseline) with precision 17.6% and recall 18.3%; verdict PASS. The ASSUMPTION scenarios are $4.85M of investigator capacity and a $17.00M exposure scenario - illustrative, on synthetic data.",
+ "feed_sha256": "a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9",
+ "kpis": [
+  {
+   "label": "Test PR-AUC",
+   "value": "0.1399",
+   "note": "XGBoost; 273x the random baseline",
+   "tone": "good"
+  },
+  {
+   "label": "Precision",
+   "value": "17.6%",
+   "note": "at the saved threshold 0.9814"
+  },
+  {
+   "label": "Recall",
+   "value": "18.3%",
+   "note": "share of positive-labelled test rows flagged"
+  },
+  {
+   "label": "Two-gate verdict",
+   "value": "PASS",
+   "note": "Gate 1 structural + Gate 2 statistical",
+   "tone": "good"
+  },
+  {
+   "label": "Documented gate checks met",
+   "value": "10 of 10",
+   "note": "LI-Medium; documented thresholds, not pre-frozen criteria",
+   "tone": "good"
+  },
+  {
+   "label": "FP-reduction savings (ASSUMPTION)",
+   "value": "$4.85M",
+   "note": "$4,852,169; 74,649 investigator hours",
+   "tone": "warning"
+  },
+  {
+   "label": "Exposure scenario (ASSUMPTION)",
+   "value": "$17.00M",
+   "note": "$17,000,000; +340 additional positive examples",
+   "tone": "warning"
+  },
+  {
+   "label": "Investigator hours (ASSUMPTION)",
+   "value": "74,649",
+   "note": "298,595 fewer false-positive alerts"
+  }
+ ],
+ "sections": [
+  {
+   "title": "Detection result",
+   "bullets": [
+    "Champion XGBoost: test PR-AUC 0.1399 on LI-Medium, 273x the random baseline 0.0005.",
+    "At the saved threshold 0.9814: precision 17.6%, recall 18.3%.",
+    "Stage B cross-validation mean 0.1245 (95% interval 0.1123 to 0.1366); fold-to-fold CoV 0.0786.",
+    "HI-Small (independent simulation, never merged): test PR-AUC 0.4306, verdict PASS."
+   ]
+  },
+  {
+   "title": "Documented gate checks",
+   "bullets": [
+    "10 of 10 documented gate checks met on LI-Medium (overall verdict PASS).",
+    "Thresholds are the ones written in the unit's notebook 3 before scoring the test split; they are documented thresholds, not a separately frozen policy file."
+   ]
+  },
+  {
+   "title": "Drivers and alert routing",
+   "bullets": [
+    "Largest driver by mean absolute SHAP: Payment Format.",
+    "Tier1 auto sar recommend: 445 alerts, 74.6% labelled positive.",
+    "Tier2 correspondent banking investigator queue: 3,719 alerts, 10.8% labelled positive."
+   ]
+  },
+  {
+   "title": "Financial scenarios (ASSUMPTION)",
+   "bullets": [
+    "False-positive reduction: 298,595 fewer false alerts, 74,649 investigator hours, $4.85M ($4,852,169) at the assumed rate.",
+    "Exposure scenario: +340 additional positive-labelled examples, $17.00M ($17,000,000) at the assumed value per case.",
+    "The two lines are never added together (different bases)."
+   ]
+  }
+ ],
+ "tables": {
+  "criteria": {
+   "title": "Documented gate checks",
+   "rows": [
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "feature_columns_correct_count",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_train",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_test",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "train_test_sizes_sum_to_total",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "stratification_preserved_within_20pct_relative",
+     "threshold": "test positive rate within 20% (relative) of train",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "champion_has_predict_proba",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "selected_threshold_is_finite_and_in_0_1",
+     "threshold": "saved decision threshold finite and in [0, 1]",
+     "observed": "threshold 0.9814",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "country_empirical_risk_fit_on_train_only",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_ci95_lower_bound_clears_random_baseline",
+     "threshold": "CV CI95 lower bound > random-baseline score",
+     "observed": "CI95 low 0.1123 vs baseline 0.0005",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "LI-Medium",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_coefficient_of_variation_under_0.60",
+     "threshold": "fold-to-fold coefficient of variation < 0.60",
+     "observed": "CoV 0.0786",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "feature_columns_correct_count",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_train",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_test",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "train_test_sizes_sum_to_total",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "stratification_preserved_within_20pct_relative",
+     "threshold": "test positive rate within 20% (relative) of train",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "champion_has_predict_proba",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "selected_threshold_is_finite_and_in_0_1",
+     "threshold": "saved decision threshold finite and in [0, 1]",
+     "observed": "threshold 0.9748",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "country_empirical_risk_fit_on_train_only",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_ci95_lower_bound_clears_random_baseline",
+     "threshold": "CV CI95 lower bound > random-baseline score",
+     "observed": "CI95 low 0.3919 vs baseline 0.0010",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP5",
+     "variant": "HI-Small",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_coefficient_of_variation_under_0.60",
+     "threshold": "fold-to-fold coefficient of variation < 0.60",
+     "observed": "CoV 0.0614",
+     "result": "Pass",
+     "source": "notebooks/bp5_correspondent_banking_crossborder_risk/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    }
+   ]
+  },
+  "variants": {
+   "title": "Test results by dataset variant",
+   "rows": [
+    {
+     "variant": "LI-Medium",
+     "champion": "XGBoost",
+     "threshold": 0.9814317226,
+     "pr_auc": 0.1398828521,
+     "precision": 0.1762728146,
+     "recall": 0.183042394,
+     "f2_score": 0.1816471986,
+     "random_baseline": 0.0005132556,
+     "verdict": "PASS"
+    },
+    {
+     "variant": "HI-Small",
+     "champion": "XGBoost",
+     "threshold": 0.9747767448,
+     "pr_auc": 0.430609824,
+     "precision": 0.39350406,
+     "recall": 0.486862442,
+     "f2_score": 0.4648074369,
+     "random_baseline": 0.0010192291,
+     "verdict": "PASS"
+    }
+   ]
+  },
+  "stage_a": {
+   "title": "Stage A candidate ranking",
+   "rows": [
+    {
+     "variant": "LI-Medium",
+     "candidate": "XGBoost",
+     "test_pr_auc": 0.1398828521
+    },
+    {
+     "variant": "LI-Medium",
+     "candidate": "CatBoost",
+     "test_pr_auc": 0.1089718256
+    },
+    {
+     "variant": "LI-Medium",
+     "candidate": "RandomForest",
+     "test_pr_auc": 0.0879912145
+    },
+    {
+     "variant": "LI-Medium",
+     "candidate": "LightGBM",
+     "test_pr_auc": 0.0040500464
+    }
+   ]
+  },
+  "cv_folds": {
+   "title": "Stage B cross-validation by fold",
+   "rows": [
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 1",
+     "XGBoost": 0.1196905931,
+     "CatBoost": 0.0949977871
+    },
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 2",
+     "XGBoost": 0.1208106895,
+     "CatBoost": 0.0943938988
+    },
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 3",
+     "XGBoost": 0.1284904839,
+     "CatBoost": 0.107994439
+    },
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 4",
+     "XGBoost": 0.1139931057,
+     "CatBoost": 0.0994525746
+    },
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 5",
+     "XGBoost": 0.1393333438,
+     "CatBoost": 0.1101577194
+    }
+   ]
+  },
+  "shap": {
+   "title": "Top 10 drivers (mean absolute SHAP)",
+   "rows": [
+    {
+     "feature": "Payment Format",
+     "mean_abs_shap": 2.2797899246
+    },
+    {
+     "feature": "sender_distinct_counterparties_to_date",
+     "mean_abs_shap": 1.809872508
+    },
+    {
+     "feature": "sender_hours_since_prev_txn",
+     "mean_abs_shap": 0.9706858397
+    },
+    {
+     "feature": "log_amount_received",
+     "mean_abs_shap": 0.3939807117
+    },
+    {
+     "feature": "sender_txn_count_to_date",
+     "mean_abs_shap": 0.3665614724
+    },
+    {
+     "feature": "sender_amount_zscore",
+     "mean_abs_shap": 0.3334887922
+    },
+    {
+     "feature": "receiver_txn_count_to_date",
+     "mean_abs_shap": 0.311065644
+    },
+    {
+     "feature": "is_self_transaction",
+     "mean_abs_shap": 0.2251432538
+    },
+    {
+     "feature": "log_amount_paid",
+     "mean_abs_shap": 0.1652198285
+    },
+    {
+     "feature": "day_of_week",
+     "mean_abs_shap": 0.1602964252
+    }
+   ]
+  },
+  "financial": {
+   "title": "Financial scenario lines (ASSUMPTION)",
+   "rows": [
+    {
+     "line": "False-positive reduction savings (ASSUMPTION)",
+     "value_usd": 4852169
+    },
+    {
+     "line": "Regulatory-exposure scenario (ASSUMPTION)",
+     "value_usd": 17000000
+    }
+   ]
+  },
+  "financial_counts": {
+   "title": "Operational counts behind the scenarios",
+   "rows": [
+    {
+     "measure": "Fewer false-positive alerts",
+     "count": 298595
+    },
+    {
+     "measure": "Investigator hours (ASSUMPTION)",
+     "count": 74649
+    },
+    {
+     "measure": "Additional positive-labelled examples",
+     "count": 340
+    }
+   ]
+  },
+  "routing": {
+   "title": "Alert routing tiers (test set)",
+   "rows": [
+    {
+     "tier": "tier1 auto sar recommend",
+     "alerts": 445,
+     "precision_within_tier": 0.7460674157
+    },
+    {
+     "tier": "tier2 correspondent banking investigator queue",
+     "alerts": 3719,
+     "precision_within_tier": 0.1080935735
+    }
+   ]
+  }
+ },
+ "assumptions": [
+  "Synthetic data: dataset-specific benchmark, not evidence of live-bank performance.",
+  "Dollar figures are the notebook's ASSUMPTION scenarios, not realised savings.",
+  "Random rather than chronological splits; see docs/data/LEAKAGE_AUDIT.md."
+ ]
+}

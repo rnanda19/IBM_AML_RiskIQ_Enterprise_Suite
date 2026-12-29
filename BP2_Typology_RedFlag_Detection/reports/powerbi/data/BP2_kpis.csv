@@ -1,0 +1,9 @@
+indicator,value,note,feed_sha256
+Test macro-F1,0.4440,RandomForest over 5 typologies,9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885
+Single-typology baseline macro-F1,0.0812,always 'FAN-OUT',9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885
+CV mean macro-F1,0.4637,95% interval 0.4297 to 0.4977,9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885
+Two-gate verdict,PASS,Gate 1 structural + Gate 2 statistical,9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885
+Documented gate checks met,9 of 9,"LI-Medium; documented thresholds, not pre-frozen criteria",9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885
+Auto-typing savings (ASSUMPTION),$1.3K,"$1,313; +101 cases auto-typed",9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885
+Typology confirmation value (ASSUMPTION),$1.10M,"$1,104,000; 138 cases the old rule missed",9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885
+Test patterns,480,held-out labelled patterns,9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885

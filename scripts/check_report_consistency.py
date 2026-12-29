@@ -10,6 +10,9 @@ For every KPI the check reports, per format:
   MISSING   the value does not appear (fails the run only for headline KPIs in the BP's own executive package)
   CONFLICT  a number written right after the KPI's label is not one of the saved values for that BP (fails the run)
 It also checks that the BP6 rollup's per-BP figures equal each BP's own saved results and that its totals add up.
+Section 12 pack: every unit's one-feed report pack (<unit>/reports/{html,word,powerpoint,excel,pdf}, columns pack-*)
+and the executive roll-up (99_Executive_Rollup) are checked the same way; every format of a pack must carry the
+same feed SHA-256 stamp, and the roll-up's per-unit figures must equal each unit's saved results.
 
     python scripts/check_report_consistency.py            # writes reports/consistency_report.md, exit 1 on failure
     python scripts/check_report_consistency.py --quiet
@@ -28,6 +31,25 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 OUT = REPORTS / "consistency_report.md"
 NUM = r"[-+]?\$?\d[\d,]*(?:\.\d+)?\s*(?:%|[xX]\b|[KMB]\b)?"
+
+PACK = {
+    "BP1": "BP1_Transaction_Monitoring",
+    "BP2": "BP2_Typology_RedFlag_Detection",
+    "BP3": "BP3_Network_Graph_Intelligence",
+    "BP4": "BP4_Structuring_Smurfing_Detection",
+    "BP5": "BP5_Correspondent_CrossBorder_Risk",
+    "BP6": "BP6_Enterprise_Compliance_Monitoring",
+    "ROLLUP": "99_Executive_Rollup",
+}
+PACK_KINDS = ("pack-html", "pack-docx", "pack-pptx", "pack-xlsx", "pack-pdf")
+PACK_DIRS = {
+    "pack-html": "html",
+    "pack-docx": "word",
+    "pack-pptx": "powerpoint",
+    "pack-xlsx": "excel",
+    "pack-pdf": "pdf",
+}
+ALL_KINDS = ("html", "docx", "pptx", "xlsx", "pdf", "card", "readme", "site") + PACK_KINDS
 
 FOLDERS = {
     "BP1": "bp1_transaction_monitoring_detection",
@@ -226,6 +248,7 @@ class KPI:
         default_factory=list
     )  # other saved values of the same metric (other variants, CV)
     formats: tuple[str, ...] = ("html", "docx", "pptx", "xlsx", "pdf", "card", "readme", "site")
+    pack: bool = True  # the section-12 pack (one feed) carries every KPI of its unit
 
 
 def fmt_money(v: float) -> list[str]:
@@ -466,10 +489,139 @@ def kpis_for(bp: str) -> list[KPI]:
     )
 
 
+def _gate_counts() -> dict[str, tuple[int, int]]:
+    """(met, total) documented gate checks per unit, counted straight from each unit's primary saved report."""
+    files = {
+        "BP1": "bp1_notebook3_validation_report_li_medium.json",
+        "BP2": "bp2_notebook3_validation_report_li_medium.json",
+        "BP3": "bp3_notebook3_validation_report_li_medium.json",
+        "BP4": "bp4_notebook3_validation_report_li_medium.json",
+        "BP5": "bp5_notebook3_validation_report_li_medium.json",
+        "BP6": "bp6_notebook3_platform_validation_report.json",
+    }
+    out = {}
+    for bp, name in files.items():
+        r = _load(f"{FOLDERS[bp]}/{name}")
+        checks: dict = {}
+        for k, v in r.items():
+            if k.startswith(("gate1_", "gate2_")) and isinstance(v, dict) and k.endswith("_checks"):
+                checks.update(v)
+        out[bp] = (sum(bool(x) for x in checks.values()), len(checks))
+    return out
+
+
+def kpis_rollup() -> list[KPI]:
+    """The executive roll-up's KPIs, with the truth taken from each unit's own saved results."""
+    roll = _load(f"{FOLDERS['BP6']}/bp6_notebook3_platform_validation_report.json")["master_rollup"]
+    gates = _gate_counts()
+    met, total = sum(m for m, _ in gates.values()), sum(t for _, t in gates.values())
+    pr = {bp: kpis_for(bp)[0] for bp in ("BP1", "BP4", "BP5")}
+    allowed = sorted({a for k in pr.values() for a in [k.truth] + k.allowed if isinstance(a, (int, float))})
+    f1, lift = kpis_for("BP2")[0], kpis_for("BP3")[0]
+    c1, c2 = roll["benefit_category_1_fp_reduction_savings"], roll["benefit_category_2_tp_uplift_value"]
+    out = [
+        KPI("criteria", "Documented gate checks met", f"{met} of {total}", [f"{met} of {total}"], True),
+        KPI("verdicts", "Unit verdicts PASS", "6 of 6", ["6 of 6"], True),
+    ]
+    for bp, k in pr.items():
+        out.append(KPI(f"{bp}_pr", f"{bp} test PR-AUC", k.truth, k.renders, True, k.anchor, allowed))
+    out.append(KPI("BP2_f1", "BP2 test macro-F1", f1.truth, f1.renders, True, f1.anchor, f1.allowed))
+    out.append(
+        KPI("BP3_lift", "BP3 network-lift ratio", lift.truth, lift.renders, True, lift.anchor, lift.allowed)
+    )
+    out.append(
+        KPI(
+            "cat1",
+            "FP-reduction savings total (ASSUMPTION)",
+            c1["total_usd"],
+            fmt_money(c1["total_usd"]),
+            True,
+        )
+    )
+    out.append(
+        KPI("cat2", "Exposure scenario total (ASSUMPTION)", c2["total_usd"], fmt_money(c2["total_usd"]), True)
+    )
+    return out
+
+
+def pack_checks() -> list[tuple[str, bool, str]]:
+    """Every format of a unit's pack carries one and the same feed hash, equal to the feed saved in artifacts/;
+    the roll-up's per-unit figures equal each unit's own saved results."""
+    out = []
+    for unit, folder in PACK.items():
+        art = ROOT / folder / "artifacts"
+        if unit == "ROLLUP":
+            feed_hash = json.loads((art / "99_Executive_Rollup_summary.json").read_text(encoding="utf-8"))[
+                "feed_sha256"
+            ]
+        else:
+            feed_hash = json.loads((art / f"{unit}_report_feed.json").read_text(encoding="utf-8"))[
+                "feed_sha256"
+            ]
+        docs = pack_documents(unit)
+        for kind in PACK_KINDS:
+            found = set(re.findall(r"Same truth:?\s*(?:feed SHA-256\s*)?([0-9a-f]{16})", docs.get(kind, "")))
+            out.append(
+                (
+                    f"{unit} {kind} carries only the feed hash {feed_hash[:16]}",
+                    found == {feed_hash[:16]},
+                    ", ".join(sorted(found)) or "no stamp",
+                )
+            )
+    gates = _gate_counts()
+    roll_dir = ROOT / PACK["ROLLUP"] / "artifacts"
+    truth = {bp: kpis_for(bp)[0].truth for bp in ("BP1", "BP2", "BP3", "BP4", "BP5")}
+    truth["BP6"] = "PASS"
+    for bp in FOLDERS:
+        rec = json.loads((roll_dir / f"{bp}_rollup.json").read_text(encoding="utf-8"))
+        out.append(
+            (
+                f"roll-up {bp} headline == unit's saved result",
+                rec["headline_raw"] == truth[bp],
+                str(rec["headline_raw"]),
+            )
+        )
+        out.append(
+            (
+                f"roll-up {bp} gate checks == unit's saved report",
+                (rec["criteria_met"], rec["criteria_total"]) == gates[bp],
+                f"{rec['criteria_met']}/{rec['criteria_total']} vs {gates[bp]}",
+            )
+        )
+        own = json.loads(
+            (ROOT / PACK[bp] / "artifacts" / f"{bp}_report_feed.json").read_text(encoding="utf-8")
+        )
+        out.append((f"roll-up {bp} feed hash == unit feed", rec["feed_sha256"] == own["feed_sha256"], ""))
+    summ = json.loads((roll_dir / "99_Executive_Rollup_summary.json").read_text(encoding="utf-8"))
+    met, total = sum(m for m, _ in gates.values()), sum(t for _, t in gates.values())
+    out.append(
+        (
+            "roll-up total gate checks == sum of units",
+            (summ["criteria_met"], summ["criteria_total"]) == (met, total),
+            "",
+        )
+    )
+    return out
+
+
 # ------------------------------------------------------------------ documents per BP
-def documents(bp: str) -> dict[str, str]:
-    folder = REPORTS / FOLDERS[bp]
+def pack_documents(unit: str) -> dict[str, str]:
+    """The unit's section-12 report pack (one feed -> every format)."""
     docs: dict[str, str] = {}
+    base = ROOT / PACK[unit] / "reports"
+    for kind, sub in PACK_DIRS.items():
+        files = sorted((base / sub).glob("*")) if (base / sub).is_dir() else []
+        files = [f for f in files if f.suffix.lower() in (".html", ".docx", ".pptx", ".xlsx", ".pdf")]
+        if files:
+            docs[kind] = extract(files[0])
+    return docs
+
+
+def documents(bp: str) -> dict[str, str]:
+    if bp == "ROLLUP":
+        return pack_documents(bp)
+    folder = REPORTS / FOLDERS[bp]
+    docs: dict[str, str] = pack_documents(bp)
     for f in sorted((folder / "executive_package").glob("*")):
         kind = f.suffix.lstrip(".").lower()
         if kind in ("html", "docx", "pptx", "xlsx", "pdf") and not f.name.startswith("_"):
@@ -618,10 +770,10 @@ def run() -> tuple[str, int, dict]:
     failures = 0
     summary: dict[str, dict[str, int]] = {}
     details: list[str] = []
-    for bp in FOLDERS:
+    for bp in list(FOLDERS) + ["ROLLUP"]:
         docs = documents(bp)
-        kpis = kpis_for(bp)
-        kinds = [k for k in ("html", "docx", "pptx", "xlsx", "pdf", "card", "readme", "site") if k in docs]
+        kpis = kpis_rollup() if bp == "ROLLUP" else kpis_for(bp)
+        kinds = [k for k in ALL_KINDS if k in docs]
         lines += [
             f"## {bp}",
             "",
@@ -632,12 +784,12 @@ def run() -> tuple[str, int, dict]:
         for kpi in kpis:
             cells = []
             for kind in kinds:
-                if kind not in kpi.formats:
+                if (kind not in kpi.formats) and not (kind in PACK_KINDS and kpi.pack):
                     cells.append("-")
                     continue
                 status, hits = check_kpi(kpi, docs[kind])
                 counts[status] += 1
-                package = kind in ("html", "docx", "pptx", "xlsx", "pdf", "card")
+                package = kind in ("html", "docx", "pptx", "xlsx", "pdf", "card") + PACK_KINDS
                 if status == "CONFLICT" or (status == "MISSING" and kpi.headline and package):
                     failures += 1
                     details += [f"- **{bp} {kpi.label} / {kind}: {status}** {h}" for h in (hits or [""])]
@@ -649,12 +801,12 @@ def run() -> tuple[str, int, dict]:
         summary[bp] = counts
         lines.append("")
     lines += [
-        "## Roll-up reconciliation (BP6 vs each BP's own saved results)",
+        "## Roll-up reconciliation and same-truth stamps (BP6, executive roll-up and every pack)",
         "",
         "| Check | Result |",
         "|---|---|",
     ]
-    for name, ok, note in rollup_checks():
+    for name, ok, note in rollup_checks() + pack_checks():
         lines.append(f"| {name} | {'PASS' if ok else 'FAIL ' + note} |")
         if not ok:
             failures += 1

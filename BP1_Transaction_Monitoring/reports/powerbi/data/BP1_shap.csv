@@ -1,0 +1,11 @@
+feature,mean_abs_shap
+Payment Format,2.321058511734009
+sender_distinct_counterparties_to_date,1.6462160348892212
+sender_hours_since_prev_txn,1.0058116912841797
+sender_txn_count_to_date,0.4479387402534485
+log_amount_received,0.3542976975440979
+receiver_txn_count_to_date,0.3434520959854126
+sender_amount_zscore,0.3226407766342163
+is_self_transaction,0.19551946222782135
+day_of_week,0.18342748284339905
+log_amount_paid,0.1645043045282364

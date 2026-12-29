@@ -1,0 +1,11 @@
+feature,mean_abs_shap
+receiver_distinct_counterparties_to_date,0.0626021387145562
+sender_distinct_counterparties_to_date,0.06024562887833031
+receiver_hours_since_prev_txn,0.032448518075145365
+sender_txn_count_to_date,0.02373276299321946
+sender_hours_since_prev_txn,0.016296915607327045
+receiver_txn_count_to_date,0.016154013321464412
+log_amount_paid,0.012471525852090165
+day_of_week,0.010403020383462153
+pair_prior_txn_count,0.010117888217500481
+hour,0.008961079464274336

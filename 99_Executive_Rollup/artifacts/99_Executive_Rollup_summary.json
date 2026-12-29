@@ -1,0 +1,64 @@
+{
+ "criteria_met": 58,
+ "criteria_total": 58,
+ "units_pass": 6,
+ "units": 6,
+ "feed_sha256": "b874d508435be362b9a41a4930a5a5e6b720d30d38c0830ef42ebe8ccb9d9457",
+ "units_detail": [
+  {
+   "unit": "BP1",
+   "headline_label": "Test PR-AUC",
+   "headline_value": "0.1242",
+   "verdict": "PASS",
+   "criteria_met": 9,
+   "criteria_total": 9,
+   "feed_sha256": "fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf"
+  },
+  {
+   "unit": "BP2",
+   "headline_label": "Test macro-F1",
+   "headline_value": "0.4440",
+   "verdict": "PASS",
+   "criteria_met": 9,
+   "criteria_total": 9,
+   "feed_sha256": "9f755d46b16f9a12a2a972e3d58c7377e78efa9a1da98b0d9ebfaa3988dd4885"
+  },
+  {
+   "unit": "BP3",
+   "headline_label": "Network-lift ratio",
+   "headline_value": "3.19x",
+   "verdict": "PASS",
+   "criteria_met": 8,
+   "criteria_total": 8,
+   "feed_sha256": "831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47"
+  },
+  {
+   "unit": "BP4",
+   "headline_label": "Test PR-AUC",
+   "headline_value": "0.1253",
+   "verdict": "PASS",
+   "criteria_met": 10,
+   "criteria_total": 10,
+   "feed_sha256": "b3940e24ddc13fc1e9bbda08800ed07e24859d395e877dd3fc3b6037605060d8"
+  },
+  {
+   "unit": "BP5",
+   "headline_label": "Test PR-AUC",
+   "headline_value": "0.1399",
+   "verdict": "PASS",
+   "criteria_met": 10,
+   "criteria_total": 10,
+   "feed_sha256": "a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9"
+  },
+  {
+   "unit": "BP6",
+   "headline_label": "Reconciliation verdict",
+   "headline_value": "PASS",
+   "verdict": "PASS",
+   "criteria_met": 12,
+   "criteria_total": 12,
+   "feed_sha256": "03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19"
+  }
+ ],
+ "criteria_label": "documented thresholds (gate checks written in each unit's notebook 3), not pre-frozen criteria"
+}

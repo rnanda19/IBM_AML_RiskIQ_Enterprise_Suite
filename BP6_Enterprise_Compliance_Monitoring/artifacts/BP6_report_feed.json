@@ -1,0 +1,288 @@
+{
+ "code": "BP6",
+ "title": "BP6 - Enterprise Compliance Monitoring (platform roll-up)",
+ "verdict": "PASS - 12 of 12 documented gate checks met",
+ "headline": "BP1-BP5 reconcile exactly: 5 of 5 unit verdicts PASS. ASSUMPTION scenarios, never blended: false-positive reduction $13.88M (213,496 investigator hours), exposure scenario $97.95M (1,959 additional positive examples), BP2 lines $1.3K and $1.10M.",
+ "feed_sha256": "03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19",
+ "kpis": [
+  {
+   "label": "FP-reduction savings total (ASSUMPTION)",
+   "value": "$13.88M",
+   "note": "$13,877,192; BP1+BP4+BP5",
+   "tone": "warning"
+  },
+  {
+   "label": "Investigator hours total",
+   "value": "213,496",
+   "note": "853,981 fewer false-positive alerts total"
+  },
+  {
+   "label": "Exposure scenario total (ASSUMPTION)",
+   "value": "$97.95M",
+   "note": "$97,950,000; never added to the line above",
+   "tone": "warning"
+  },
+  {
+   "label": "Additional positive examples total",
+   "value": "1,959",
+   "note": "BP1+BP4+BP5"
+  },
+  {
+   "label": "Reconciliation verdict",
+   "value": "PASS",
+   "note": "5 of 5 unit verdicts PASS",
+   "tone": "good"
+  },
+  {
+   "label": "Documented gate checks met",
+   "value": "12 of 12",
+   "note": "Platform; documented thresholds, not pre-frozen criteria",
+   "tone": "good"
+  },
+  {
+   "label": "BP2 auto-typing (ASSUMPTION)",
+   "value": "$1.3K",
+   "note": "$1,313; own line",
+   "tone": "warning"
+  },
+  {
+   "label": "BP2 typology confirmation (ASSUMPTION)",
+   "value": "$1.10M",
+   "note": "$1,104,000; own line",
+   "tone": "warning"
+  }
+ ],
+ "sections": [
+  {
+   "title": "Benefit categories (ASSUMPTION)",
+   "bullets": [
+    "BP1 FP-reduction line $4.79M, BP4 FP-reduction line $4.23M, BP5 FP-reduction line $4.85M.",
+    "BP1 exposure line $15.95M, BP4 exposure line $65.00M, BP5 exposure line $17.00M.",
+    "Categories are kept apart: different bases, never summed together."
+   ]
+  },
+  {
+   "title": "Reconciliation and unit verdicts",
+   "bullets": [
+    "12 of 12 documented gate checks met; every total equals the sum of its unit lines.",
+    "Cost context: not sourced, so no net figure is shown."
+   ]
+  }
+ ],
+ "tables": {
+  "criteria": {
+   "title": "Documented gate checks",
+   "rows": [
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 1 structural",
+     "criterion": "no_bp_double_counted_across_phases",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 1 structural",
+     "criterion": "every_bp_accounted_for_exactly_once",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 1 structural",
+     "criterion": "five_financial_categories_kept_structurally_separate",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 1 structural",
+     "criterion": "cost_context_carries_no_dollar_figure",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 1 structural",
+     "criterion": "portfolio_scale_carries_no_dollar_figure",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 2 reconciliation",
+     "criterion": "benefit_cat1_total_reconciles_exactly",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 2 reconciliation",
+     "criterion": "benefit_cat2_total_reconciles_exactly",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 2 reconciliation",
+     "criterion": "cat1_investigator_hours_reconcile_exactly",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 2 reconciliation",
+     "criterion": "cat1_fewer_fp_alerts_reconcile_exactly",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 2 reconciliation",
+     "criterion": "cat2_additional_cases_caught_reconcile_exactly",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 2 reconciliation",
+     "criterion": "portfolio_scale_reconciles_exactly",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    },
+    {
+     "unit": "BP6",
+     "variant": "Platform",
+     "gate": "Gate 2 reconciliation",
+     "criterion": "all_bp_verdicts_reconcile_exactly",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+    }
+   ]
+  },
+  "lines": {
+   "title": "Benefit lines by unit (ASSUMPTION)",
+   "rows": [
+    {
+     "unit": "BP1",
+     "fp_reduction_usd": 4792239,
+     "exposure_scenario_usd": 15950000,
+     "investigator_hours": 73727,
+     "fewer_fp_alerts": 294907,
+     "additional_cases": 319
+    },
+    {
+     "unit": "BP4",
+     "fp_reduction_usd": 4232784,
+     "exposure_scenario_usd": 65000000,
+     "investigator_hours": 65120,
+     "fewer_fp_alerts": 260479,
+     "additional_cases": 1300
+    },
+    {
+     "unit": "BP5",
+     "fp_reduction_usd": 4852169,
+     "exposure_scenario_usd": 17000000,
+     "investigator_hours": 74649,
+     "fewer_fp_alerts": 298595,
+     "additional_cases": 340
+    }
+   ]
+  },
+  "categories": {
+   "title": "Benefit categories - never blended (ASSUMPTION)",
+   "rows": [
+    {
+     "category": "1 False-positive reduction (BP1+BP4+BP5)",
+     "value_usd": 13877192
+    },
+    {
+     "category": "2 Exposure scenario (BP1+BP4+BP5)",
+     "value_usd": 97950000
+    },
+    {
+     "category": "3a BP2 auto-typing",
+     "value_usd": 1313
+    },
+    {
+     "category": "3b BP2 typology confirmation",
+     "value_usd": 1104000
+    }
+   ]
+  },
+  "verdicts": {
+   "title": "Unit verdicts",
+   "rows": [
+    {
+     "unit": "BP1",
+     "name": "Transaction Monitoring & Suspicious Activity Detection",
+     "phase": "Phase 1 -- Detection Foundation",
+     "verdict": "PASS"
+    },
+    {
+     "unit": "BP2",
+     "name": "Typology & Red-Flag Pattern Detection",
+     "phase": "Phase 1 -- Detection Foundation",
+     "verdict": "PASS"
+    },
+    {
+     "unit": "BP3",
+     "name": "Transaction Network & Graph Intelligence",
+     "phase": "Phase 2 -- Network & Specialized Typology",
+     "verdict": "PASS"
+    },
+    {
+     "unit": "BP4",
+     "name": "Structuring & Smurfing Detection",
+     "phase": "Phase 2 -- Network & Specialized Typology",
+     "verdict": "PASS"
+    },
+    {
+     "unit": "BP5",
+     "name": "Correspondent Banking & Cross-Border Wire Risk",
+     "phase": "Phase 3 -- Cross-Border Intelligence",
+     "verdict": "PASS"
+    }
+   ]
+  }
+ },
+ "assumptions": [
+  "Every dollar figure is an ASSUMPTION scenario carried unchanged from the unit that computed it.",
+  "No cost basis is sourced, so no net benefit is stated."
+ ]
+}

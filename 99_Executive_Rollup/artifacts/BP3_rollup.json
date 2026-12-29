@@ -1,0 +1,18 @@
+{
+ "unit": "BP3",
+ "title": "Transaction Network & Graph Intelligence",
+ "question": "Does an account's place in the payment network raise its risk?",
+ "headline_label": "Network-lift ratio",
+ "headline_value": "3.19x",
+ "headline_raw": 3.188157777103746,
+ "champion": "2-hop proximity to a TRAIN-flagged account",
+ "verdict": "PASS",
+ "criteria_met": 8,
+ "criteria_total": 8,
+ "n_nodes": 2032095,
+ "n_edges": 4363197,
+ "source_files": [
+  "reports/bp3_network_graph_intelligence/bp3_notebook3_validation_report_li_medium.json"
+ ],
+ "feed_sha256": "831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47"
+}

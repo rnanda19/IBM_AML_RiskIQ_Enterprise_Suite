@@ -1,0 +1,4 @@
+date,pull_request,where,figure,old,new,why
+2026-12-29,#44,MODEL_REGISTRY.md,BP2 champion artifact size / SHA-256,"24,723,702 bytes / ce0d4b01...","24,723,780 bytes / 138fc594...",The listed size and hash did not match the committed file; the SHA-256 sidecar and tests verify the new value.
+2026-12-29,#44,README.md badge,Supported Python versions,3.10 | 3.11,3.11 | 3.12,CI runs the tests on Python 3.11 and 3.12 (pyproject requires >= 3.11).
+2026-12-29,#44,README.md / architecture,Test count,296 tests,481 tests,The suite had grown; the count is now the real pytest count at that commit.

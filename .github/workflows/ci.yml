@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CODE: src tests scripts agents mlops orchestration docs/architecture/build_architecture.py
+  CODE: src tests scripts agents mlops orchestration docs/architecture/build_architecture.py 99_Executive_Rollup/notebooks
 
 jobs:
   quality:
@@ -30,7 +30,7 @@ jobs:
       - run: isort --check-only $CODE
       - run: flake8 $CODE
       - run: mypy src
-      - run: bandit -q -r src agents mlops orchestration -x src/docker -ll
+      - run: bandit -q -r src agents mlops orchestration -x src/docker,src/runtime -ll
 
   tests:
     name: Tests (Python ${{ matrix.python-version }})
@@ -92,11 +92,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - run: pip install pandas numpy pypdf python-docx python-pptx openpyxl beautifulsoup4
       - run: python scripts/build_site.py --check
       - run: python scripts/build_site.py --deploy _site
-      - name: Cross-format consistency (saved results vs HTML, PDF, PowerPoint, Excel, Word, cards, README, site)
+      - name: Report packs current and stamped (one feed -> Word, Excel, PowerPoint, PDF, HTML, Power BI per unit + roll-up)
+        run: python scripts/build_report_pack.py --check
+      - name: Governance pack and platform config current
+        run: python scripts/build_governance.py --check
+      - name: Cross-format consistency (saved results vs every format, both packs, cards, README, site, roll-up)
         run: |
-          pip install pypdf python-docx python-pptx openpyxl beautifulsoup4
           python scripts/check_report_consistency.py --output consistency_report.md
           cat consistency_report.md >> "$GITHUB_STEP_SUMMARY"
 

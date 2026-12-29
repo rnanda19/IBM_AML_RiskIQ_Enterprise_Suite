@@ -1,0 +1,9 @@
+indicator,value,note,feed_sha256
+Test PR-AUC,0.1399,XGBoost; 273x the random baseline,a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9
+Precision,17.6%,at the saved threshold 0.9814,a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9
+Recall,18.3%,share of positive-labelled test rows flagged,a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9
+Two-gate verdict,PASS,Gate 1 structural + Gate 2 statistical,a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9
+Documented gate checks met,10 of 10,"LI-Medium; documented thresholds, not pre-frozen criteria",a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9
+FP-reduction savings (ASSUMPTION),$4.85M,"$4,852,169; 74,649 investigator hours",a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9
+Exposure scenario (ASSUMPTION),$17.00M,"$17,000,000; +340 additional positive examples",a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9
+Investigator hours (ASSUMPTION),"74,649","298,595 fewer false-positive alerts",a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9

@@ -1,0 +1,23 @@
+{
+ "unit": "BP5",
+ "title": "Correspondent Banking & Cross-Border Wire Risk",
+ "question": "Which cross-border and correspondent payments carry laundering risk?",
+ "headline_label": "Test PR-AUC",
+ "headline_value": "0.1399",
+ "headline_raw": 0.13988285214218793,
+ "champion": "XGBoost",
+ "verdict": "PASS",
+ "criteria_met": 10,
+ "criteria_total": 10,
+ "fp_savings_usd": 4852169,
+ "exposure_usd": 17000000,
+ "investigator_hours": 74649,
+ "fewer_fp_alerts": 298595,
+ "additional_cases": 340,
+ "source_files": [
+  "reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_li_medium.json",
+  "reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_hi_small.json",
+  "reports/bp5_correspondent_banking_crossborder_risk/MODEL_CARD.md (financial ASSUMPTION lines)"
+ ],
+ "feed_sha256": "a3c5aacbb9247b2b8717f382e8bb1bbc7535d4a6775dc3473dd3e7d9ef5a8dc9"
+}

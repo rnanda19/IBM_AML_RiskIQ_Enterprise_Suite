@@ -1,0 +1,9 @@
+finding_id,title,severity,status_as_recorded,source
+DEF-001,BP2 scoring service crashes on startup,Critical,RESOLVED 2026-10-12,docs/audit/DEFECT_REGISTER.md
+DEF-002,BP3 missing near-train-flagged lookup artifact,Critical,RESOLVED 2026-10-12,docs/audit/DEFECT_REGISTER.md
+DEF-003,No RBAC at the API layer,High,RESOLVED 2026-10-12 (case-management surface),docs/audit/DEFECT_REGISTER.md
+DEF-004,"No live monitoring, `/metrics`, or scheduled alerting",High,PARTIALLY ADDRESSED,docs/audit/DEFECT_REGISTER.md
+DEF-005,BRD/FRD/RTM are unfilled stubs,Medium,no status in the heading - see the register entry,docs/audit/DEFECT_REGISTER.md
+DEF-006,No model-risk governance document,Medium,no status in the heading - see the register entry,docs/audit/DEFECT_REGISTER.md
+DEF-007,No business-value assumption / sensitivity-analysis doc,Low,no status in the heading - see the register entry,docs/audit/DEFECT_REGISTER.md
+DEF-008,No leakage audit document,Medium,partially blocked,docs/audit/DEFECT_REGISTER.md

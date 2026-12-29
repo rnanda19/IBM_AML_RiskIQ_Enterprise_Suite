@@ -1,0 +1,60 @@
+{
+ "unit": "BP3",
+ "title": "Transaction Network & Graph Intelligence",
+ "status": "documented thresholds - written in the unit's notebook 3 before the test split was scored; not a separately frozen policy file",
+ "primary_variant": "LI-Medium",
+ "random_seed": 42,
+ "criteria": [
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "all_candidate_signals_computed",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "pagerank_implementation_self_test_passed",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "train_test_sizes_sum_to_total",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "champion_selected_from_defined_lift_ratios_only",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "ram_safety_gates_passed_every_heavy_step",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "leakage_discipline_train_fit_test_measured",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 2 statistical",
+   "criterion": "bootstrap_ci95_lower_bound_excludes_no_lift",
+   "threshold": "bootstrap CI95 lower bound > 1.0 (no-lift line)",
+   "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  },
+  {
+   "gate": "Gate 2 statistical",
+   "criterion": "bootstrap_had_at_least_95pct_valid_resamples",
+   "threshold": "at least 95% of 2,000 bootstrap resamples valid",
+   "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+  }
+ ],
+ "source_of_truth": [
+  "reports/bp3_network_graph_intelligence/"
+ ]
+}
