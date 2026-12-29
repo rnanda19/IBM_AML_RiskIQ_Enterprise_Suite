@@ -5,6 +5,15 @@ notebook/model work on each business problem live in `reports/<bp>/CHANGELOG.md`
 repository's own structure, hardening, and governance history, in the same plain-date style used on the
 a prior customer-intelligence-focused enterprise platform in this same methodology lineage.
 
+## 1.2.1 - 2026-12-29 (cross-format consistency)
+- `scripts/check_report_consistency.py`: for BP1-BP6 compares the saved results with the HTML dashboards (visible text
+  and embedded data), Word, PowerPoint, Excel (values, formulas and their computed results), the BP6 PDF, the model /
+  rule / platform cards, the README and the site; writes `reports/consistency_report.md`; fails on any CONFLICT or a
+  headline KPI missing from a BP's own package; also reconciles the BP6 roll-up with each BP's own results. Runs in CI
+  and in `make check` (test: `tests/unit/test_report_consistency.py`).
+- Result: 0 conflicts in every format. README BP1 section now states the precision/recall/threshold, verdict and both
+  ASSUMPTION scenarios (they were only in the reports); the site's BP3 tile states its verdict.
+
 ## 1.2.0 - 2026-12-29 (FraudShield v1.2.0 platform standard, Crimson identity)
 - **Model integrity:** every committed artifact (BP1/BP2/BP4/BP5 pickles, BP3 rule JSON and lookup Parquet) now has a
   SHA-256 sidecar checked in constant time before it is opened (`serving/_integrity.py`). A missing, swapped or

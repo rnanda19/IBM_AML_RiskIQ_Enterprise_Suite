@@ -134,7 +134,8 @@ def results() -> dict:
             "BP3 network lift",
             f"{bp3['test_metrics']['lift_ratio']:.2f}x",
             f"2-hop proximity rule (no trained model); bootstrap 95% CI [{bs['ci95_low']:.3f}x, {bs['ci95_high']:.3f}x] "
-            f"over a {bp3['base_rate_all']:.3%} base rate; {bp3['n_nodes']:,} accounts, {bp3['n_distinct_edges']:,} edges",
+            f"over a {bp3['base_rate_all']:.3%} base rate; {bp3['n_nodes']:,} accounts, {bp3['n_distinct_edges']:,} edges; "
+            f"verdict {bp3['overall_verdict']}",
             "good" if bp3["overall_verdict"] == "PASS" else "bad",
         ),
         binary("BP4 structuring", bp4),

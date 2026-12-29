@@ -328,6 +328,8 @@ pygments==2.21.0
     #   rich
 pyparsing==3.3.3
     # via matplotlib
+pypdf==7.4.2
+    # via -r requirements.in
 pytest==9.1.1
     # via
     #   -r requirements.in
