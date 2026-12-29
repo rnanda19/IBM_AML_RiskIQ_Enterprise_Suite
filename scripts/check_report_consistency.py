@@ -18,7 +18,6 @@ It also checks that the BP6 rollup's per-BP figures equal each BP's own saved re
 from __future__ import annotations
 
 import argparse
-import html as htmlmod
 import json
 import re
 import sys
@@ -72,13 +71,18 @@ def extract(path: Path) -> str:
         return _xlsx_text(path)
     text = path.read_text(encoding="utf-8")
     if suffix == ".html":
-        # visible text plus the data the page renders from (several dashboards fill their tiles from embedded JSON)
+        # visible text plus the data the page renders from (several dashboards fill their tiles from embedded JSON);
+        # parsed with an HTML parser, never with regular expressions over tags
+        from bs4 import BeautifulSoup
+
+        soup = BeautifulSoup(text, "html.parser")
+        code = " ".join(tag.get_text() for tag in soup.find_all("script"))
+        for tag in soup.find_all(["script", "style"]):
+            tag.decompose()
+        visible = soup.get_text(" ")
         # only the data literals of the scripts ("key": value pairs), never the JavaScript code itself
-        code = " ".join(re.findall(r"<script[^>]*>(.*?)</script>", text, flags=re.S))
         pairs = re.findall(r'"([A-Za-z_][\w ./()-]*)"\s*:\s*("[^"]*"|-?\d[\d.eE+-]*)', code)
         scripts = "\n".join(f"{k}: {v.strip(chr(34))}" for k, v in pairs)
-        visible = re.sub(r"<script.*?</script>|<style.*?</style>", " ", text, flags=re.S)
-        visible = htmlmod.unescape(re.sub(r"<[^>]+>", " ", visible))
         return visible + "\n" + scripts
     return text
 
@@ -490,10 +494,13 @@ def documents(bp: str) -> dict[str, str]:
     docs["readme"] = section + "\n" + block
     site = ROOT / "site" / "index.html"
     if site.exists():
-        page = site.read_text(encoding="utf-8")
-        tiles = re.findall(r'<div class="kpi".*?</div></div>', page, flags=re.S)
-        mine = [t for t in tiles if f"BP{num}" in t or (bp == "BP6" and "ASSUMPTION" in t)]
-        docs["site"] = htmlmod.unescape(re.sub(r"<[^>]+>", " ", " ".join(mine)))
+        from bs4 import BeautifulSoup
+
+        tiles = [
+            t.get_text(" ")
+            for t in BeautifulSoup(site.read_text(encoding="utf-8"), "html.parser").select("div.kpi")
+        ]
+        docs["site"] = " ".join(t for t in tiles if f"BP{num}" in t or (bp == "BP6" and "ASSUMPTION" in t))
     return docs
 
 
@@ -670,9 +677,7 @@ def main() -> int:
     if not a.quiet:
         for bp, c in summary.items():
             print(f"{bp}: {c['MATCH']} match, {c['MISSING']} missing, {c['CONFLICT']} conflict")
-    print(
-        f"{'OK' if not failures else f'{failures} FAILURE(S)'} - details in {Path(a.output).relative_to(ROOT)}"
-    )
+    print(f"{'OK' if not failures else f'{failures} FAILURE(S)'} - details in {a.output}")
     return 1 if failures else 0
 
 

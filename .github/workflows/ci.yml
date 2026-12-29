@@ -96,7 +96,7 @@ jobs:
       - run: python scripts/build_site.py --deploy _site
       - name: Cross-format consistency (saved results vs HTML, PDF, PowerPoint, Excel, Word, cards, README, site)
         run: |
-          pip install pypdf python-docx python-pptx openpyxl
+          pip install pypdf python-docx python-pptx openpyxl beautifulsoup4
           python scripts/check_report_consistency.py --output consistency_report.md
           cat consistency_report.md >> "$GITHUB_STEP_SUMMARY"
 
