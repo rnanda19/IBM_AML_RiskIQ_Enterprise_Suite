@@ -1,0 +1,9 @@
+indicator,value,note,feed_sha256
+Network-lift ratio,3.19x,2-hop proximity to a TRAIN-flagged account,831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47
+Bootstrap 95% CI,3.157x to 3.219x,"2,000 resamples, 0 invalid",831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47
+Base rate,1.157%,accounts touching a laundering transaction,831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47
+Two-gate verdict,PASS,Gate 1 structural + Gate 2 bootstrap,831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47
+Documented gate checks met,8 of 8,"LI-Medium; documented thresholds, not pre-frozen criteria",831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47
+Accounts (graph nodes),"2,032,095",LI-Medium payment graph,831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47
+Distinct edges,"4,363,197","31,251,483 transaction edges",831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47
+Dollar figure,None claimed,no sourced per-account investigation cost (RULE_CARD.md),831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47

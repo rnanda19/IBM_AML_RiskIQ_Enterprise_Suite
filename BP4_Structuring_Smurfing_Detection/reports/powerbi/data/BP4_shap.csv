@@ -1,0 +1,11 @@
+feature,mean_abs_shap
+Payment Format,2.2144582271575928
+sender_distinct_counterparties_to_date,1.6631454229354858
+sender_hours_since_prev_txn,0.7866845726966858
+log_amount_received,0.3760490417480469
+amount_to_rolling_window_mean_ratio,0.343232125043869
+receiver_txn_count_to_date,0.31831255555152893
+daily_fanout_count,0.29869845509529114
+sender_amount_zscore,0.2893330454826355
+structuring_window_txn_count,0.2557153105735779
+is_self_transaction,0.24936331808567047

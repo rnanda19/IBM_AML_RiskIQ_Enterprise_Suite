@@ -1,0 +1,6 @@
+typology,labelled_patterns
+GATHER-SCATTER,541
+FAN-OUT,489
+FAN-IN,329
+CYCLE,283
+RANDOM,278

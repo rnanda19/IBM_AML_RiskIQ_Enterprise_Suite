@@ -32,6 +32,7 @@ released as a signed, digest-pinned image with Kubernetes, Prometheus/Grafana/Al
 
 | Headline | Value | Context |
 |---|---|---|
+| Documented gate checks met | **58 of 58** | every unit's Gate 1 / Gate 2 checks from its saved validation report (6 of 6 units PASS); documented thresholds, not pre-frozen criteria |
 | BP1 transaction monitoring test PR-AUC | **0.1242** | XGBoost; precision 14.2%, recall 17.9% at the saved threshold 0.9798; 242x the random baseline; verdict PASS |
 | BP2 typology macro-F1 | **0.4440** | RandomForest over 5 typologies vs 0.0812 for the single-typology baseline; CV mean 0.4637; verdict PASS |
 | BP3 network lift | **3.19x** | 2-hop proximity rule (no trained model); bootstrap 95% CI [3.157x, 3.219x] over a 1.157% base rate; 2,032,095 accounts, 4,363,197 edges; verdict PASS |
@@ -42,7 +43,30 @@ released as a signed, digest-pinned image with Kubernetes, Prometheus/Grafana/Al
 | Exposure scenario (ASSUMPTION) | **$97.95M** | BP1+BP4+BP5: 1,959 additional dataset-positive examples at assumed per-case values - a scenario on synthetic data, never blended with the line above |
 | BP2 typology value (ASSUMPTION) | **$1.3K + $1.10M** | auto-typing efficiency + typology confirmation; kept separate (different unit basis) |
 
-**Live reports** - dashboards open in the browser, Office files download ([all reports](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/)):
+**The 6 business problems** (each unit's own folder holds its config, feed, card and report pack):
+
+| Unit | Question | Champion / method | Headline result | Verdict | Live report |
+|---|---|---|---|---|---|
+| [BP1 Transaction Monitoring & Suspicious Activity Detection](BP1_Transaction_Monitoring/) | Which transactions should an investigator review first? | XGBoost | Test PR-AUC **0.1242** (9 of 9 gate checks) | PASS | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP1/BP1_Executive_Report.html) |
+| [BP2 Typology & Red-Flag Pattern Detection](BP2_Typology_RedFlag_Detection/) | Which laundering typology does a flagged pattern follow? | RandomForest | Test macro-F1 **0.4440** (9 of 9 gate checks) | PASS | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP2/BP2_Executive_Report.html) |
+| [BP3 Transaction Network & Graph Intelligence](BP3_Network_Graph_Intelligence/) | Does an account's place in the payment network raise its risk? | 2-hop proximity to a TRAIN-flagged account | Network-lift ratio **3.19x** (8 of 8 gate checks) | PASS | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP3/BP3_Executive_Report.html) |
+| [BP4 Structuring & Smurfing Detection](BP4_Structuring_Smurfing_Detection/) | Which transactions look like structuring below reporting thresholds? | XGBoost | Test PR-AUC **0.1253** (10 of 10 gate checks) | PASS | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP4/BP4_Executive_Report.html) |
+| [BP5 Correspondent Banking & Cross-Border Wire Risk](BP5_Correspondent_CrossBorder_Risk/) | Which cross-border and correspondent payments carry laundering risk? | XGBoost | Test PR-AUC **0.1399** (10 of 10 gate checks) | PASS | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP5/BP5_Executive_Report.html) |
+| [BP6 Enterprise Compliance Monitoring (platform roll-up)](BP6_Enterprise_Compliance_Monitoring/) | Do BP1-BP5's results reconcile into one compliance view? | Pure roll-up (no model) | Reconciliation verdict **PASS** (12 of 12 gate checks) | PASS | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP6/BP6_Executive_Report.html) |
+
+**Live reports - one feed, every format** (same numbers and the same SHA-256 stamp in each; the `.pbix` is an empty placeholder to build in Power BI Desktop):
+
+| Unit | HTML | PDF | Word | Excel | PowerPoint | Power BI |
+|---|---|---|---|---|---|---|
+| [Executive roll-up](99_Executive_Rollup/reports/) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/ROLLUP/Executive_Rollup_Report.html) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/ROLLUP/Executive_Rollup_Report.pdf) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/ROLLUP/Executive_Rollup_Report.docx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/ROLLUP/Executive_Rollup_Report.xlsx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/ROLLUP/Executive_Rollup_Report.pptx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/ROLLUP/ROLLUP_Power_BI_Dashboard.pbix) |
+| [BP1 - Transaction Monitoring & Suspicious Activity Detection](BP1_Transaction_Monitoring/reports/) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP1/BP1_Executive_Report.html) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP1/BP1_Executive_Report.pdf) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP1/BP1_Executive_Report.docx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP1/BP1_Executive_Report.xlsx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP1/BP1_Executive_Report.pptx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP1/BP1_Power_BI_Dashboard.pbix) |
+| [BP2 - Typology & Red-Flag Pattern Detection](BP2_Typology_RedFlag_Detection/reports/) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP2/BP2_Executive_Report.html) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP2/BP2_Executive_Report.pdf) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP2/BP2_Executive_Report.docx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP2/BP2_Executive_Report.xlsx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP2/BP2_Executive_Report.pptx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP2/BP2_Power_BI_Dashboard.pbix) |
+| [BP3 - Transaction Network & Graph Intelligence](BP3_Network_Graph_Intelligence/reports/) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP3/BP3_Executive_Report.html) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP3/BP3_Executive_Report.pdf) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP3/BP3_Executive_Report.docx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP3/BP3_Executive_Report.xlsx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP3/BP3_Executive_Report.pptx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP3/BP3_Power_BI_Dashboard.pbix) |
+| [BP4 - Structuring & Smurfing Detection](BP4_Structuring_Smurfing_Detection/reports/) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP4/BP4_Executive_Report.html) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP4/BP4_Executive_Report.pdf) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP4/BP4_Executive_Report.docx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP4/BP4_Executive_Report.xlsx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP4/BP4_Executive_Report.pptx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP4/BP4_Power_BI_Dashboard.pbix) |
+| [BP5 - Correspondent Banking & Cross-Border Wire Risk](BP5_Correspondent_CrossBorder_Risk/reports/) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP5/BP5_Executive_Report.html) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP5/BP5_Executive_Report.pdf) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP5/BP5_Executive_Report.docx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP5/BP5_Executive_Report.xlsx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP5/BP5_Executive_Report.pptx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP5/BP5_Power_BI_Dashboard.pbix) |
+| [BP6 - Enterprise Compliance Monitoring (platform roll-up)](BP6_Enterprise_Compliance_Monitoring/reports/) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP6/BP6_Executive_Report.html) | [open](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP6/BP6_Executive_Report.pdf) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP6/BP6_Executive_Report.docx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP6/BP6_Executive_Report.xlsx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP6/BP6_Executive_Report.pptx) | [download](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/BP6/BP6_Power_BI_Dashboard.pbix) |
+
+**Original executive packages** - dashboards open in the browser, Office files download ([all reports](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/reports/)):
 
 | Business problem | Report | Open |
 |---|---|---|
@@ -91,6 +115,27 @@ explicit entity-level separation) that a temporal/entity-separated re-validation
 
 Built on IBM's published synthetic AML dataset -- see the Dataset section below for licensing and source details.
 
+## End-to-end workflow
+
+```mermaid
+flowchart LR
+    A[IBM AML synthetic data<br/>HI-Small / LI-Medium] --> B[Notebooks 01-04 per unit<br/>WARP runtime]
+    B --> C[Saved results<br/>validation JSON + cards]
+    C --> D[Unit feed<br/>reads only its own results]
+    D --> E[Word · Excel · PowerPoint · PDF<br/>HTML · Power BI pack]
+    D --> F[99 Executive roll-up<br/>unit rollup.json feeds]
+    F --> E
+    C --> G[Consistency check<br/>every format, every KPI]
+    C --> H[Fingerprinted artifacts<br/>5 scoring APIs]
+    H --> I[Case management<br/>RBAC + audit trail]
+    C --> J[Governance pack<br/>inventory · findings · evidence]
+```
+
+Each unit's feed (`src/aml_riskiq/reporting/unit_feeds.py`) reads only that unit's saved results and renders every
+format through `src/aml_riskiq/reporting/exec_report.py` (vendored from Corporate Credit RiskIQ, ADR 0008); each
+format carries the feed's SHA-256 "same truth" stamp. `python scripts/build_report_pack.py` rebuilds all packs and
+the roll-up; `python scripts/build_governance.py` rebuilds `governance/` and `config/`.
+
 ## System Architecture
 
 [![System architecture](docs/architecture/system_architecture.svg)](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/architecture.html)
@@ -104,6 +149,7 @@ none). There is no hosted live deployment; the Kubernetes overlays and deploy wo
 
 ## Table of Contents
 - [System Architecture](#system-architecture)
+- [End-to-end workflow](#end-to-end-workflow)
 - [Dataset](#dataset)
 - [Methodology](#methodology)
 - [Business Problems](#business-problems-6--current-evidence-and-limitations)
@@ -114,6 +160,10 @@ none). There is no hosted live deployment; the Kubernetes overlays and deploy wo
 - [License](#license)
 
 ## Dataset
+**Data and citation.** Altman et al. (2023), *Realistic Synthetic Financial Transactions for Anti-Money Laundering Models.* NeurIPS 2023 Datasets and Benchmarks
+([arXiv:2306.16424](https://arxiv.org/abs/2306.16424)); data under CDLA-Sharing-1.0. Cite this repository with
+[`CITATION.cff`](CITATION.cff).
+
 Published by IBM at **[github.com/IBM/AML-Data](https://github.com/IBM/AML-Data)** (IBM's own
 documentation/index page for this dataset); the real data files are directly downloadable from
 **[Kaggle: IBM Transactions for Anti-Money Laundering (AML)]
@@ -209,11 +259,17 @@ from `scripts/build_site.py --deploy`; every format is also in this repository u
 `reports/<bp>/executive_package/` folder.
 
 ## Repository Structure
-See `PROJECT_STRUCTURE_LOCKED.md` for the authoritative folder layout and the rule that it does not get
-renamed or reorganized once notebooks start writing paths into it. At a glance:
+See [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) for the per-unit layout (Corporate Credit RiskIQ pattern) and how it
+maps onto the original paths, and `PROJECT_STRUCTURE_LOCKED.md` for the rule that notebook-written paths are not
+renamed. At a glance:
 
 | Path | Contents |
 |---|---|
+| `BP1_*/` ... `BP6_*/` | One folder per unit: `README.md`, `config/` (documented gate thresholds), `artifacts/` (report feed + criteria), `docs/` (unit card), `models/` and `notebooks/` pointers, `reports/{word,excel,powerpoint,pdf,html,powerbi,charts}/` |
+| `99_Executive_Rollup/` | Per-unit `_rollup.json` feeds, roll-up summary, roll-up script, the roll-up in every format |
+| `governance/` | Model inventory, findings register, evidence ledger, data dictionary, provenance, policy and correction logs, packages |
+| `config/` | Platform `pipeline_config.json`, `data_contract.json`, `dq_rules.json` |
+| `src/runtime/` | WARP notebook runtime + temperature monitor (from Corporate Credit RiskIQ) |
 | `notebooks/` | `00_hardware_benchmark/` + one folder per BP; each BP is 4 real single-cell scripts (BP6 is 1 consolidated `.ipynb`) |
 | `src/aml_riskiq/{serving,features,reporting,monitoring,utils,models,typology}/` | Shared component library -- FastAPI scoring services, feature engineering, report building, drift monitoring |
 | `src/aml_riskiq/casework/` | Alert/case-lifecycle package (schema, state machine, dedup, reconciliation, evidence export, SQLite `AlertStore`) backing the Case Management Service |

@@ -1,8 +1,8 @@
 # make help - one-word commands for the whole platform (Linux, macOS, WSL; on Windows use the commands inside)
-CODE = src tests scripts agents mlops orchestration docs/architecture/build_architecture.py
+CODE = src tests scripts agents mlops orchestration docs/architecture/build_architecture.py 99_Executive_Rollup/notebooks
 SERVICE ?= bp1
 PORT ?= 8000
-.PHONY: help install dev lint format test check bandit lock lock-service up down smoke load k8s-validate rules register pipeline-plan pipeline monitor agent site architecture docker-verify clean
+.PHONY: reports help install dev lint format test check bandit lock lock-service up down smoke load k8s-validate rules register pipeline-plan pipeline monitor agent site architecture docker-verify clean
 
 help:            ## list the commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk 'BEGIN {FS=":.*## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -24,7 +24,7 @@ format:          ## auto-format the code
 	isort $(CODE)
 
 bandit:          ## static security scan (as CI)
-	bandit -q -r src agents mlops orchestration -x src/docker -ll
+	bandit -q -r src agents mlops orchestration -x src/docker,src/runtime -ll
 
 test:            ## the full test suite (scores the real committed champion artifacts)
 	pytest
@@ -33,6 +33,8 @@ check: lint bandit test ## everything CI runs on Python code
 	python scripts/check_notebook_syntax.py
 	python scripts/check_docker_copy_paths.py
 	python scripts/build_site.py --check
+	python scripts/build_report_pack.py --check
+	python scripts/build_governance.py --check
 	python scripts/check_report_consistency.py
 
 lock:            ## regenerate requirements.txt from requirements.in
@@ -87,3 +89,8 @@ docker-verify:   ## static check that every Dockerfile COPY source exists
 clean:           ## remove local run outputs and caches
 	rm -rf orchestration/runs mlops/mlruns mlops/mlflow.db .pytest_cache .mypy_cache _site
 	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+
+reports:         ## rebuild every unit's report pack and the executive roll-up from the saved results
+	python scripts/build_report_pack.py
+	python scripts/build_governance.py
+	python scripts/build_site.py

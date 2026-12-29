@@ -1,0 +1,13 @@
+unit,variant,gate,criterion,threshold,observed,result,source
+BP6,Platform,Gate 1 structural,no_bp_double_counted_across_phases,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 1 structural,every_bp_accounted_for_exactly_once,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 1 structural,five_financial_categories_kept_structurally_separate,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 1 structural,cost_context_carries_no_dollar_figure,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 1 structural,portfolio_scale_carries_no_dollar_figure,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 2 reconciliation,benefit_cat1_total_reconciles_exactly,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 2 reconciliation,benefit_cat2_total_reconciles_exactly,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 2 reconciliation,cat1_investigator_hours_reconcile_exactly,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 2 reconciliation,cat1_fewer_fp_alerts_reconcile_exactly,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 2 reconciliation,cat2_additional_cases_caught_reconcile_exactly,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 2 reconciliation,portfolio_scale_reconciles_exactly,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+BP6,Platform,Gate 2 reconciliation,all_bp_verdicts_reconcile_exactly,must hold (structural check),check recorded as passed,Pass,"notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"

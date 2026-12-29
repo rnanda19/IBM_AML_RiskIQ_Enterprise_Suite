@@ -1,0 +1,120 @@
+{
+ "platform": "IBM AML RiskIQ Enterprise Suite",
+ "random_seed": 42,
+ "cv_splits": 5,
+ "warp": {
+  "max_ram_fraction": 0.92,
+  "runtime": "src/runtime/nb_runtime.py (92% CPU/RAM caps, 20 s hold after 10 min only if a sensor >= 50 C)",
+  "resource_limits": "configs/resource_limits.yaml"
+ },
+ "dataset_variants": {
+  "primary": "LI-Medium",
+  "secondary": "HI-Small (BP1, BP4, BP5)",
+  "rule": "never merged"
+ },
+ "units": [
+  {
+   "unit": "BP1",
+   "title": "Transaction Monitoring & Suspicious Activity Detection",
+   "folder": "BP1_Transaction_Monitoring",
+   "notebooks": [
+    "00_prevent_sleep_FIRST_CELL.py",
+    "01_business_understanding_policy_SINGLE_CELL.py",
+    "02_feature_engineering_modeling_SINGLE_CELL.py",
+    "03_statistical_validation_deployment_SINGLE_CELL.py",
+    "04_compliance_impact_reporting_packaging_SINGLE_CELL.py"
+   ],
+   "saved_results": [
+    "reports/bp1_transaction_monitoring_detection/bp1_notebook3_validation_report_li_medium.json",
+    "reports/bp1_transaction_monitoring_detection/bp1_notebook3_validation_report_hi_small.json"
+   ],
+   "report_pack": "BP1_Transaction_Monitoring/reports/",
+   "per_unit_config": "configs/bp1_transaction_monitoring_detection.yaml"
+  },
+  {
+   "unit": "BP2",
+   "title": "Typology & Red-Flag Pattern Detection",
+   "folder": "BP2_Typology_RedFlag_Detection",
+   "notebooks": [
+    "01_business_understanding_policy_SINGLE_CELL.py",
+    "02_feature_engineering_modeling_SINGLE_CELL.py",
+    "03_statistical_validation_deployment_EXECUTE_ME.ipynb",
+    "03_statistical_validation_deployment_SINGLE_CELL.py",
+    "04_compliance_impact_reporting_packaging_SINGLE_CELL.py"
+   ],
+   "saved_results": [
+    "reports/bp2_typology_redflag_detection/bp2_notebook3_validation_report_li_medium.json"
+   ],
+   "report_pack": "BP2_Typology_RedFlag_Detection/reports/",
+   "per_unit_config": "configs/bp2_typology_redflag_detection.yaml"
+  },
+  {
+   "unit": "BP3",
+   "title": "Transaction Network & Graph Intelligence",
+   "folder": "BP3_Network_Graph_Intelligence",
+   "notebooks": [
+    "01_business_understanding_policy_SINGLE_CELL.py",
+    "02_feature_engineering_modeling_SINGLE_CELL.py",
+    "03_statistical_validation_deployment_EXECUTE_ME.ipynb",
+    "03_statistical_validation_deployment_SINGLE_CELL.py",
+    "04_compliance_impact_reporting_packaging_SINGLE_CELL.py"
+   ],
+   "saved_results": [
+    "reports/bp3_network_graph_intelligence/bp3_notebook3_validation_report_li_medium.json"
+   ],
+   "report_pack": "BP3_Network_Graph_Intelligence/reports/",
+   "per_unit_config": "configs/bp3_network_graph_intelligence.yaml"
+  },
+  {
+   "unit": "BP4",
+   "title": "Structuring & Smurfing Detection",
+   "folder": "BP4_Structuring_Smurfing_Detection",
+   "notebooks": [
+    "01_business_understanding_policy_SINGLE_CELL.py",
+    "02_feature_engineering_modeling_SINGLE_CELL.py",
+    "03_statistical_validation_deployment_SINGLE_CELL.py",
+    "03_statistical_validation_deployment_SINGLE_CELL_v2.py",
+    "04_compliance_impact_reporting_packaging_SINGLE_CELL.py"
+   ],
+   "saved_results": [
+    "reports/bp4_structuring_smurfing_detection/bp4_notebook3_validation_report_li_medium.json",
+    "reports/bp4_structuring_smurfing_detection/bp4_notebook3_validation_report_hi_small.json"
+   ],
+   "report_pack": "BP4_Structuring_Smurfing_Detection/reports/",
+   "per_unit_config": "configs/bp4_structuring_smurfing_detection.yaml"
+  },
+  {
+   "unit": "BP5",
+   "title": "Correspondent Banking & Cross-Border Wire Risk",
+   "folder": "BP5_Correspondent_CrossBorder_Risk",
+   "notebooks": [
+    "01_business_understanding_policy_SINGLE_CELL.py",
+    "02_feature_engineering_modeling_SINGLE_CELL.py",
+    "03_statistical_validation_deployment_SINGLE_CELL.py",
+    "04_compliance_impact_reporting_packaging_SINGLE_CELL.py"
+   ],
+   "saved_results": [
+    "reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_li_medium.json",
+    "reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_hi_small.json"
+   ],
+   "report_pack": "BP5_Correspondent_CrossBorder_Risk/reports/",
+   "per_unit_config": "configs/bp5_correspondent_banking_crossborder_risk.yaml"
+  },
+  {
+   "unit": "BP6",
+   "title": "Enterprise Compliance Monitoring (platform roll-up)",
+   "folder": "BP6_Enterprise_Compliance_Monitoring",
+   "notebooks": [
+    "IBM AML RiskIQ Enterprise Suite 00_Executive_Rollup_Report.ipynb",
+    "_extract_platform_source_data.py"
+   ],
+   "saved_results": [
+    "reports/bp6_enterprise_compliance_monitoring/bp6_notebook3_platform_validation_report.json"
+   ],
+   "report_pack": "BP6_Enterprise_Compliance_Monitoring/reports/",
+   "per_unit_config": "configs/bp6_enterprise_compliance_monitoring.yaml"
+  }
+ ],
+ "report_pack_builder": "scripts/build_report_pack.py",
+ "executive_rollup": "99_Executive_Rollup/"
+}

@@ -3,8 +3,9 @@
 ## Supported versions
 | Version | Supported |
 |---|---|
-| 1.2.x (main) | yes - security fixes |
-| 1.1.x and earlier | no - upgrade to 1.2 |
+| 1.3.x (main) | yes - security fixes |
+| 1.2.x | yes - security fixes until 1.4 |
+| 1.1.x and earlier | no - upgrade to 1.3 |
 
 ## Reporting a vulnerability
 Please report privately through GitHub's **Security -> Report a vulnerability** (private vulnerability reporting)

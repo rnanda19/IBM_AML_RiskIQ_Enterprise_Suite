@@ -1,0 +1,2 @@
+id,priority,title,specific,measurable,achievable,relevant,time_bound,deadline,owner,evidence
+R1,High,Raise recall on the weakest typology,Add typology-specific features for the class with the lowest test recall.,Lowest class recall today: 26.7%; report the new value per class.,Feature work only; the classifier and tests are in place.,Investigators rely on the typology label to route cases.,Proposed: next model review cycle,Proposed: next model review cycle,Model owner (BP2),reports/bp2_typology_redflag_detection/bp2_notebook3_validation_report_li_medium.json

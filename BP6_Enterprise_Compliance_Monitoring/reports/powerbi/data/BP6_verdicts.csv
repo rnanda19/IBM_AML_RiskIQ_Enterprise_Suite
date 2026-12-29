@@ -1,0 +1,6 @@
+unit,name,phase,verdict
+BP1,Transaction Monitoring & Suspicious Activity Detection,Phase 1 -- Detection Foundation,PASS
+BP2,Typology & Red-Flag Pattern Detection,Phase 1 -- Detection Foundation,PASS
+BP3,Transaction Network & Graph Intelligence,Phase 2 -- Network & Specialized Typology,PASS
+BP4,Structuring & Smurfing Detection,Phase 2 -- Network & Specialized Typology,PASS
+BP5,Correspondent Banking & Cross-Border Wire Risk,Phase 3 -- Cross-Border Intelligence,PASS

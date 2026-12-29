@@ -1,0 +1,9 @@
+indicator,value,note,feed_sha256
+FP-reduction savings total (ASSUMPTION),$13.88M,"$13,877,192; BP1+BP4+BP5",03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19
+Investigator hours total,"213,496","853,981 fewer false-positive alerts total",03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19
+Exposure scenario total (ASSUMPTION),$97.95M,"$97,950,000; never added to the line above",03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19
+Additional positive examples total,"1,959",BP1+BP4+BP5,03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19
+Reconciliation verdict,PASS,5 of 5 unit verdicts PASS,03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19
+Documented gate checks met,12 of 12,"Platform; documented thresholds, not pre-frozen criteria",03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19
+BP2 auto-typing (ASSUMPTION),$1.3K,"$1,313; own line",03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19
+BP2 typology confirmation (ASSUMPTION),$1.10M,"$1,104,000; own line",03725d82dea527e07d77b2105d29fe28d59b223a2a94e2217d61a15aa5488e19

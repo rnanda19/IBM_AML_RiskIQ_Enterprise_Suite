@@ -1,0 +1,254 @@
+{
+ "code": "BP3",
+ "title": "BP3 - Transaction Network & Graph Intelligence",
+ "verdict": "PASS - 8 of 8 documented gate checks met",
+ "headline": "Accounts two hops from a train-flagged account are 3.19x as likely to touch laundering as the 1.157% base rate (bootstrap 95% CI 3.157x to 3.219x) on a graph of 2,032,095 accounts and 4,363,197 edges; verdict PASS. No dollar figure is claimed.",
+ "feed_sha256": "831ac269ce58fbfb5250aeaee0056e5faf7ea1850cafc507e65521a45722fb47",
+ "kpis": [
+  {
+   "label": "Network-lift ratio",
+   "value": "3.19x",
+   "note": "2-hop proximity to a TRAIN-flagged account",
+   "tone": "good"
+  },
+  {
+   "label": "Bootstrap 95% CI",
+   "value": "3.157x to 3.219x",
+   "note": "2,000 resamples, 0 invalid"
+  },
+  {
+   "label": "Base rate",
+   "value": "1.157%",
+   "note": "accounts touching a laundering transaction"
+  },
+  {
+   "label": "Two-gate verdict",
+   "value": "PASS",
+   "note": "Gate 1 structural + Gate 2 bootstrap",
+   "tone": "good"
+  },
+  {
+   "label": "Documented gate checks met",
+   "value": "8 of 8",
+   "note": "LI-Medium; documented thresholds, not pre-frozen criteria",
+   "tone": "good"
+  },
+  {
+   "label": "Accounts (graph nodes)",
+   "value": "2,032,095",
+   "note": "LI-Medium payment graph"
+  },
+  {
+   "label": "Distinct edges",
+   "value": "4,363,197",
+   "note": "31,251,483 transaction edges"
+  },
+  {
+   "label": "Dollar figure",
+   "value": "None claimed",
+   "note": "no sourced per-account investigation cost (RULE_CARD.md)"
+  }
+ ],
+ "sections": [
+  {
+   "title": "Network signal result",
+   "bullets": [
+    "Champion signal: 2-hop proximity to a TRAIN-flagged account, network-lift ratio 3.19x.",
+    "Strongest of 5 candidate signals on the test split (2-hop proximity to a TRAIN-flagged account).",
+    "Train/test accounts: 1,524,071 / 508,024."
+   ]
+  },
+  {
+   "title": "Documented gate checks",
+   "bullets": [
+    "8 of 8 documented gate checks met (overall verdict PASS)."
+   ]
+  }
+ ],
+ "tables": {
+  "criteria": {
+   "title": "Documented gate checks",
+   "rows": [
+    {
+     "unit": "BP3",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "all_candidate_signals_computed",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP3",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "pagerank_implementation_self_test_passed",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP3",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "train_test_sizes_sum_to_total",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP3",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "champion_selected_from_defined_lift_ratios_only",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP3",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "ram_safety_gates_passed_every_heavy_step",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP3",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "leakage_discipline_train_fit_test_measured",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP3",
+     "variant": "LI-Medium",
+     "gate": "Gate 2 statistical",
+     "criterion": "bootstrap_ci95_lower_bound_excludes_no_lift",
+     "threshold": "bootstrap CI95 lower bound > 1.0 (no-lift line)",
+     "observed": "CI95 low 3.157",
+     "result": "Pass",
+     "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP3",
+     "variant": "LI-Medium",
+     "gate": "Gate 2 statistical",
+     "criterion": "bootstrap_had_at_least_95pct_valid_resamples",
+     "threshold": "at least 95% of 2,000 bootstrap resamples valid",
+     "observed": "2,000 of 2,000 valid",
+     "result": "Pass",
+     "source": "notebooks/bp3_network_graph_intelligence/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    }
+   ]
+  },
+  "signals": {
+   "title": "Candidate structural signals (test split)",
+   "rows": [
+    {
+     "signal": "Out-degree (top decile)",
+     "threshold": 4.0,
+     "test_flagged": 57685,
+     "flagged_exposed": 1115,
+     "exposure_rate": 0.019329115,
+     "lift_ratio": 1.6705774633
+    },
+    {
+     "signal": "In-degree (top decile)",
+     "threshold": 4.0,
+     "test_flagged": 87398,
+     "flagged_exposed": 2564,
+     "exposure_rate": 0.0293370558,
+     "lift_ratio": 2.535544134
+    },
+    {
+     "signal": "Total-degree (top decile)",
+     "threshold": 8.0,
+     "test_flagged": 55953,
+     "flagged_exposed": 1542,
+     "exposure_rate": 0.027558844,
+     "lift_ratio": 2.3818567845
+    },
+    {
+     "signal": "PageRank (top decile)",
+     "threshold": 1.0941e-06,
+     "test_flagged": 50553,
+     "flagged_exposed": 1039,
+     "exposure_rate": 0.0205526873,
+     "lift_ratio": 1.7763284114
+    },
+    {
+     "signal": "2-hop proximity to a TRAIN-flagged account",
+     "threshold": null,
+     "test_flagged": 141157,
+     "flagged_exposed": 5207,
+     "exposure_rate": 0.0368880041,
+     "lift_ratio": 3.1881577771
+    }
+   ]
+  },
+  "bootstrap": {
+   "title": "Bootstrap of the champion lift",
+   "rows": [
+    {
+     "statistic": "Resamples",
+     "value": 2000.0
+    },
+    {
+     "statistic": "Invalid resamples",
+     "value": 0.0
+    },
+    {
+     "statistic": "Bootstrap mean",
+     "value": 3.1879537373
+    },
+    {
+     "statistic": "CI95 low",
+     "value": 3.1566954013
+    },
+    {
+     "statistic": "CI95 high",
+     "value": 3.2187089124
+    }
+   ]
+  },
+  "graph": {
+   "title": "Graph scale",
+   "rows": [
+    {
+     "measure": "Accounts (graph nodes)",
+     "value": 2032095
+    },
+    {
+     "measure": "Distinct edges",
+     "value": 4363197
+    },
+    {
+     "measure": "Transaction edges",
+     "value": 31251483
+    },
+    {
+     "measure": "Train accounts",
+     "value": 1524071
+    },
+    {
+     "measure": "Test accounts",
+     "value": 508024
+    }
+   ]
+  }
+ },
+ "assumptions": [
+  "Synthetic data: dataset-specific benchmark, not evidence of live-bank performance.",
+  "No dollar figure: no sourced per-account investigation-cost basis exists for this unit."
+ ]
+}

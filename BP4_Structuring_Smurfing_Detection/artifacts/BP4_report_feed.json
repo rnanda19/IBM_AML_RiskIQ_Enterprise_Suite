@@ -1,0 +1,477 @@
+{
+ "code": "BP4",
+ "title": "BP4 - Structuring & Smurfing Detection",
+ "verdict": "PASS - 10 of 10 documented gate checks met",
+ "headline": "XGBoost reaches a test PR-AUC of 0.1253 (244x the random baseline) with precision 8.6% and recall 30.5%; verdict PASS. The ASSUMPTION scenarios are $4.23M of investigator capacity and a $65.00M exposure scenario - illustrative, on synthetic data.",
+ "feed_sha256": "b3940e24ddc13fc1e9bbda08800ed07e24859d395e877dd3fc3b6037605060d8",
+ "kpis": [
+  {
+   "label": "Test PR-AUC",
+   "value": "0.1253",
+   "note": "XGBoost; 244x the random baseline",
+   "tone": "good"
+  },
+  {
+   "label": "Precision",
+   "value": "8.6%",
+   "note": "at the saved threshold 0.9793"
+  },
+  {
+   "label": "Recall",
+   "value": "30.5%",
+   "note": "share of positive-labelled test rows flagged"
+  },
+  {
+   "label": "Two-gate verdict",
+   "value": "PASS",
+   "note": "Gate 1 structural + Gate 2 statistical",
+   "tone": "good"
+  },
+  {
+   "label": "Documented gate checks met",
+   "value": "10 of 10",
+   "note": "LI-Medium; documented thresholds, not pre-frozen criteria",
+   "tone": "good"
+  },
+  {
+   "label": "FP-reduction savings (ASSUMPTION)",
+   "value": "$4.23M",
+   "note": "$4,232,784; 65,120 investigator hours",
+   "tone": "warning"
+  },
+  {
+   "label": "Exposure scenario (ASSUMPTION)",
+   "value": "$65.00M",
+   "note": "$65,000,000; +1,300 additional positive examples",
+   "tone": "warning"
+  },
+  {
+   "label": "Investigator hours (ASSUMPTION)",
+   "value": "65,120",
+   "note": "260,479 fewer false-positive alerts"
+  }
+ ],
+ "sections": [
+  {
+   "title": "Detection result",
+   "bullets": [
+    "Champion XGBoost: test PR-AUC 0.1253 on LI-Medium, 244x the random baseline 0.0005.",
+    "At the saved threshold 0.9793: precision 8.6%, recall 30.5%.",
+    "Stage B cross-validation mean 0.1208 (95% interval 0.1112 to 0.1304); fold-to-fold CoV 0.0638.",
+    "HI-Small (independent simulation, never merged): test PR-AUC 0.4387, verdict PASS."
+   ]
+  },
+  {
+   "title": "Documented gate checks",
+   "bullets": [
+    "10 of 10 documented gate checks met on LI-Medium (overall verdict PASS).",
+    "Thresholds are the ones written in the unit's notebook 3 before scoring the test split; they are documented thresholds, not a separately frozen policy file."
+   ]
+  },
+  {
+   "title": "Drivers and alert routing",
+   "bullets": [
+    "Largest driver by mean absolute SHAP: Payment Format.",
+    "Tier1 auto sar recommend: 1,433 alerts, 30.8% labelled positive.",
+    "Tier2 structuring investigator queue: 12,751 alerts, 6.1% labelled positive."
+   ]
+  },
+  {
+   "title": "Financial scenarios (ASSUMPTION)",
+   "bullets": [
+    "False-positive reduction: 260,479 fewer false alerts, 65,120 investigator hours, $4.23M ($4,232,784) at the assumed rate.",
+    "Exposure scenario: +1,300 additional positive-labelled examples, $65.00M ($65,000,000) at the assumed value per case.",
+    "The two lines are never added together (different bases)."
+   ]
+  }
+ ],
+ "tables": {
+  "criteria": {
+   "title": "Documented gate checks",
+   "rows": [
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "feature_columns_correct_count",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_train_except_disclosed_ratio_column",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_test_except_disclosed_ratio_column",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "train_test_sizes_sum_to_total",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "stratification_preserved_within_20pct_relative",
+     "threshold": "test positive rate within 20% (relative) of train",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "champion_has_predict_proba",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "selected_threshold_is_finite_and_in_0_1",
+     "threshold": "saved decision threshold finite and in [0, 1]",
+     "observed": "threshold 0.9793",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 1 structural",
+     "criterion": "near_threshold_flag_fit_on_train_only",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_ci95_lower_bound_clears_random_baseline",
+     "threshold": "CV CI95 lower bound > random-baseline score",
+     "observed": "CI95 low 0.1112 vs baseline 0.0005",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "LI-Medium",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_coefficient_of_variation_under_0.60",
+     "threshold": "fold-to-fold coefficient of variation < 0.60",
+     "observed": "CoV 0.0638",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "feature_columns_correct_count",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_train_except_disclosed_ratio_column",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "no_nulls_in_X_test_except_disclosed_ratio_column",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "train_test_sizes_sum_to_total",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "stratification_preserved_within_20pct_relative",
+     "threshold": "test positive rate within 20% (relative) of train",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "champion_has_predict_proba",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "selected_threshold_is_finite_and_in_0_1",
+     "threshold": "saved decision threshold finite and in [0, 1]",
+     "observed": "threshold 0.9711",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 1 structural",
+     "criterion": "near_threshold_flag_fit_on_train_only",
+     "threshold": "must hold (structural check)",
+     "observed": "check recorded as passed",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_ci95_lower_bound_clears_random_baseline",
+     "threshold": "CV CI95 lower bound > random-baseline score",
+     "observed": "CI95 low 0.3974 vs baseline 0.0010",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    },
+    {
+     "unit": "BP4",
+     "variant": "HI-Small",
+     "gate": "Gate 2 statistical",
+     "criterion": "cv_coefficient_of_variation_under_0.60",
+     "threshold": "fold-to-fold coefficient of variation < 0.60",
+     "observed": "CoV 0.0678",
+     "result": "Pass",
+     "source": "notebooks/bp4_structuring_smurfing_detection/03_statistical_validation_deployment_SINGLE_CELL.py (Gate 1 / Gate 2 section)"
+    }
+   ]
+  },
+  "variants": {
+   "title": "Test results by dataset variant",
+   "rows": [
+    {
+     "variant": "LI-Medium",
+     "champion": "XGBoost",
+     "threshold": 0.9792634845,
+     "pr_auc": 0.1252898334,
+     "precision": 0.0863649182,
+     "recall": 0.3054862843,
+     "f2_score": 0.2026535204,
+     "random_baseline": 0.0005132556,
+     "verdict": "PASS"
+    },
+    {
+     "variant": "HI-Small",
+     "champion": "XGBoost",
+     "threshold": 0.9710887074,
+     "pr_auc": 0.4387199254,
+     "precision": 0.3253731343,
+     "recall": 0.5054095827,
+     "f2_score": 0.455051489,
+     "random_baseline": 0.0010192291,
+     "verdict": "PASS"
+    }
+   ]
+  },
+  "stage_a": {
+   "title": "Stage A candidate ranking",
+   "rows": [
+    {
+     "variant": "LI-Medium",
+     "candidate": "XGBoost",
+     "test_pr_auc": 0.1252898334
+    },
+    {
+     "variant": "LI-Medium",
+     "candidate": "CatBoost",
+     "test_pr_auc": 0.1005481839
+    },
+    {
+     "variant": "LI-Medium",
+     "candidate": "RandomForest",
+     "test_pr_auc": 0.076729431
+    },
+    {
+     "variant": "LI-Medium",
+     "candidate": "LightGBM",
+     "test_pr_auc": 0.0038419316
+    }
+   ]
+  },
+  "cv_folds": {
+   "title": "Stage B cross-validation by fold",
+   "rows": [
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 1",
+     "XGBoost": 0.1196896433,
+     "CatBoost": 0.0996754963
+    },
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 2",
+     "XGBoost": 0.1087223589,
+     "CatBoost": 0.0937391898
+    },
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 3",
+     "XGBoost": 0.120811497,
+     "CatBoost": 0.1019837179
+    },
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 4",
+     "XGBoost": 0.1259213969,
+     "CatBoost": 0.10233586
+    },
+    {
+     "variant": "LI-Medium",
+     "fold": "Fold 5",
+     "XGBoost": 0.1288089613,
+     "CatBoost": 0.1087943821
+    }
+   ]
+  },
+  "shap": {
+   "title": "Top 10 drivers (mean absolute SHAP)",
+   "rows": [
+    {
+     "feature": "Payment Format",
+     "mean_abs_shap": 2.2144582272
+    },
+    {
+     "feature": "sender_distinct_counterparties_to_date",
+     "mean_abs_shap": 1.6631454229
+    },
+    {
+     "feature": "sender_hours_since_prev_txn",
+     "mean_abs_shap": 0.7866845727
+    },
+    {
+     "feature": "log_amount_received",
+     "mean_abs_shap": 0.3760490417
+    },
+    {
+     "feature": "amount_to_rolling_window_mean_ratio",
+     "mean_abs_shap": 0.343232125
+    },
+    {
+     "feature": "receiver_txn_count_to_date",
+     "mean_abs_shap": 0.3183125556
+    },
+    {
+     "feature": "daily_fanout_count",
+     "mean_abs_shap": 0.2986984551
+    },
+    {
+     "feature": "sender_amount_zscore",
+     "mean_abs_shap": 0.2893330455
+    },
+    {
+     "feature": "structuring_window_txn_count",
+     "mean_abs_shap": 0.2557153106
+    },
+    {
+     "feature": "is_self_transaction",
+     "mean_abs_shap": 0.2493633181
+    }
+   ]
+  },
+  "financial": {
+   "title": "Financial scenario lines (ASSUMPTION)",
+   "rows": [
+    {
+     "line": "False-positive reduction savings (ASSUMPTION)",
+     "value_usd": 4232784
+    },
+    {
+     "line": "Regulatory-exposure scenario (ASSUMPTION)",
+     "value_usd": 65000000
+    }
+   ]
+  },
+  "financial_counts": {
+   "title": "Operational counts behind the scenarios",
+   "rows": [
+    {
+     "measure": "Fewer false-positive alerts",
+     "count": 260479
+    },
+    {
+     "measure": "Investigator hours (ASSUMPTION)",
+     "count": 65120
+    },
+    {
+     "measure": "Additional positive-labelled examples",
+     "count": 1300
+    }
+   ]
+  },
+  "routing": {
+   "title": "Alert routing tiers (test set)",
+   "rows": [
+    {
+     "tier": "tier1 auto sar recommend",
+     "alerts": 1433,
+     "precision_within_tier": 0.3084438241
+    },
+    {
+     "tier": "tier2 structuring investigator queue",
+     "alerts": 12751,
+     "precision_within_tier": 0.0614069485
+    }
+   ]
+  }
+ },
+ "assumptions": [
+  "Synthetic data: dataset-specific benchmark, not evidence of live-bank performance.",
+  "Dollar figures are the notebook's ASSUMPTION scenarios, not realised savings.",
+  "Random rather than chronological splits; see docs/data/LEAKAGE_AUDIT.md."
+ ]
+}

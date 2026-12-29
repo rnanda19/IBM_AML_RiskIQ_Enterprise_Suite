@@ -1,0 +1,7 @@
+unit,business_problem,question,champion,headline_metric,headline_value,verdict,criteria_met,criteria_total
+BP1,Transaction Monitoring & Suspicious Activity Detection,Which transactions should an investigator review first?,XGBoost,Test PR-AUC,0.1242,PASS,9,9
+BP2,Typology & Red-Flag Pattern Detection,Which laundering typology does a flagged pattern follow?,RandomForest,Test macro-F1,0.4440,PASS,9,9
+BP3,Transaction Network & Graph Intelligence,Does an account's place in the payment network raise its risk?,2-hop proximity to a TRAIN-flagged account,Network-lift ratio,3.19x,PASS,8,8
+BP4,Structuring & Smurfing Detection,Which transactions look like structuring below reporting thresholds?,XGBoost,Test PR-AUC,0.1253,PASS,10,10
+BP5,Correspondent Banking & Cross-Border Wire Risk,Which cross-border and correspondent payments carry laundering risk?,XGBoost,Test PR-AUC,0.1399,PASS,10,10
+BP6,Enterprise Compliance Monitoring (platform roll-up),Do BP1-BP5's results reconcile into one compliance view?,Pure roll-up (no model),Reconciliation verdict,PASS,PASS,12,12

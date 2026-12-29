@@ -1,0 +1,84 @@
+{
+ "unit": "BP6",
+ "title": "Enterprise Compliance Monitoring (platform roll-up)",
+ "status": "documented thresholds - written in the unit's notebook 3 before the test split was scored; not a separately frozen policy file",
+ "primary_variant": "Platform",
+ "random_seed": 42,
+ "criteria": [
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "no_bp_double_counted_across_phases",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "every_bp_accounted_for_exactly_once",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "five_financial_categories_kept_structurally_separate",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "cost_context_carries_no_dollar_figure",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 1 structural",
+   "criterion": "portfolio_scale_carries_no_dollar_figure",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 2 reconciliation",
+   "criterion": "benefit_cat1_total_reconciles_exactly",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 2 reconciliation",
+   "criterion": "benefit_cat2_total_reconciles_exactly",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 2 reconciliation",
+   "criterion": "cat1_investigator_hours_reconcile_exactly",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 2 reconciliation",
+   "criterion": "cat1_fewer_fp_alerts_reconcile_exactly",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 2 reconciliation",
+   "criterion": "cat2_additional_cases_caught_reconcile_exactly",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 2 reconciliation",
+   "criterion": "portfolio_scale_reconciles_exactly",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  },
+  {
+   "gate": "Gate 2 reconciliation",
+   "criterion": "all_bp_verdicts_reconcile_exactly",
+   "threshold": "must hold (structural check)",
+   "source": "notebooks/bp6_enterprise_compliance_monitoring (platform validation, Gate 1 / Gate 2)"
+  }
+ ],
+ "source_of_truth": [
+  "reports/bp6_enterprise_compliance_monitoring/"
+ ]
+}

@@ -1,0 +1,69 @@
+{
+ "dataset": "IBM Transactions for Anti-Money Laundering (AML) - *_Trans.csv",
+ "source": "https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml",
+ "license": "CDLA-Sharing-1.0",
+ "documented_in": "notebooks/bp1_transaction_monitoring_detection/01_business_understanding_policy_SINGLE_CELL.py (TRANS_DTYPES)",
+ "columns": [
+  {
+   "name": "Timestamp",
+   "dtype": "string",
+   "description": "Transaction date and time"
+  },
+  {
+   "name": "From Bank",
+   "dtype": "string",
+   "description": "Sending bank identifier"
+  },
+  {
+   "name": "Account",
+   "dtype": "string",
+   "description": "Sending account identifier"
+  },
+  {
+   "name": "To Bank",
+   "dtype": "string",
+   "description": "Receiving bank identifier"
+  },
+  {
+   "name": "Account.1",
+   "dtype": "string",
+   "description": "Receiving account identifier (pandas renames the duplicate 'Account' header)"
+  },
+  {
+   "name": "Amount Received",
+   "dtype": "float64",
+   "description": "Amount received, in the receiving currency"
+  },
+  {
+   "name": "Receiving Currency",
+   "dtype": "category",
+   "description": "Currency of the amount received"
+  },
+  {
+   "name": "Amount Paid",
+   "dtype": "float64",
+   "description": "Amount paid, in the payment currency"
+  },
+  {
+   "name": "Payment Currency",
+   "dtype": "category",
+   "description": "Currency of the amount paid"
+  },
+  {
+   "name": "Payment Format",
+   "dtype": "category",
+   "description": "Payment channel (e.g. wire, ACH, cheque) as recorded by the simulator"
+  },
+  {
+   "name": "Is Laundering",
+   "dtype": "int8",
+   "description": "Ground-truth label: 1 = part of a simulated laundering pattern, 0 = not",
+   "allowed_values": [
+    0,
+    1
+   ]
+  }
+ ],
+ "patterns_file": "*_Patterns.txt - laundering attempts with their typology, same row layout as *_Trans.csv without a header",
+ "ranges_note": "Only ranges the repository documents are stated; numeric ranges of amounts are checked at run time against the training baseline by src/aml_riskiq/monitoring/data_quality.py (out_of_range_report)."
+}

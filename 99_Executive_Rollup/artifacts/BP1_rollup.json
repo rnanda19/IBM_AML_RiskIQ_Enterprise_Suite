@@ -1,0 +1,23 @@
+{
+ "unit": "BP1",
+ "title": "Transaction Monitoring & Suspicious Activity Detection",
+ "question": "Which transactions should an investigator review first?",
+ "headline_label": "Test PR-AUC",
+ "headline_value": "0.1242",
+ "headline_raw": 0.12421199240115831,
+ "champion": "XGBoost",
+ "verdict": "PASS",
+ "criteria_met": 9,
+ "criteria_total": 9,
+ "fp_savings_usd": 4792239,
+ "exposure_usd": 15950000,
+ "investigator_hours": 73727,
+ "fewer_fp_alerts": 294907,
+ "additional_cases": 319,
+ "source_files": [
+  "reports/bp1_transaction_monitoring_detection/bp1_notebook3_validation_report_li_medium.json",
+  "reports/bp1_transaction_monitoring_detection/bp1_notebook3_validation_report_hi_small.json",
+  "reports/bp1_transaction_monitoring_detection/MODEL_CARD.md (financial ASSUMPTION lines)"
+ ],
+ "feed_sha256": "fe4c3f5c20e04008b21ddd901fce2653c333bf979e14b7387c34e6e1f7d458cf"
+}

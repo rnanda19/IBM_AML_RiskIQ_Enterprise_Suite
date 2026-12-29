@@ -20,7 +20,7 @@ spec.loader.exec_module(crc)
 def test_no_conflict_and_no_missing_headline_kpi(tmp_path):
     report, failures, summary = crc.run()
     assert failures == 0, report[report.find("## Failures") :]
-    assert set(summary) == {"BP1", "BP2", "BP3", "BP4", "BP5", "BP6"}
+    assert set(summary) == {"BP1", "BP2", "BP3", "BP4", "BP5", "BP6", "ROLLUP"}
     assert all(c["CONFLICT"] == 0 for c in summary.values())
 
 

@@ -1,0 +1,175 @@
+{
+ "generated_from": "saved validation reports + committed artifacts and SHA-256 sidecars",
+ "models": [
+  {
+   "model_id": "AML-BP1-001",
+   "name": "Transaction Monitoring & Suspicious Activity Detection",
+   "business_problem": "BP1",
+   "question": "Which transactions should an investigator review first?",
+   "owner": "Model owner (portfolio)",
+   "champion": "XGBoost",
+   "primary_variant": "LI-Medium",
+   "decision_threshold": 0.9798382520675659,
+   "validation_verdict": "PASS",
+   "gate1_verdict": "PASS",
+   "gate2_verdict": "PASS",
+   "results_generated_utc": "2026-10-01T06:26:36.290830+00:00",
+   "validation_reports": [
+    "reports/bp1_transaction_monitoring_detection/bp1_notebook3_validation_report_li_medium.json",
+    "reports/bp1_transaction_monitoring_detection/bp1_notebook3_validation_report_hi_small.json"
+   ],
+   "policy_file": "BP1_Transaction_Monitoring/config/bp1_policy.json",
+   "card": "reports/bp1_transaction_monitoring_detection/MODEL_CARD.md",
+   "artifacts": [
+    {
+     "path": "models/bp1_transaction_monitoring_detection/bp1_notebook3_champion_li_medium.pkl",
+     "bytes": 1662760,
+     "sha256_sidecar": "500931694c9dfc84a2876f4732bcfe385756c5d4ff4b44ef7db53daaa22d0af2",
+     "sidecar_matches_file": true
+    }
+   ]
+  },
+  {
+   "model_id": "AML-BP2-001",
+   "name": "Typology & Red-Flag Pattern Detection",
+   "business_problem": "BP2",
+   "question": "Which laundering typology does a flagged pattern follow?",
+   "owner": "Model owner (portfolio)",
+   "champion": "RandomForest",
+   "primary_variant": "LI-Medium",
+   "decision_threshold": null,
+   "validation_verdict": "PASS",
+   "gate1_verdict": "PASS",
+   "gate2_verdict": "PASS",
+   "results_generated_utc": "2026-10-12T04:41:50.544659+00:00",
+   "validation_reports": [
+    "reports/bp2_typology_redflag_detection/bp2_notebook3_validation_report_li_medium.json"
+   ],
+   "policy_file": "BP2_Typology_RedFlag_Detection/config/bp2_policy.json",
+   "card": "reports/bp2_typology_redflag_detection/MODEL_CARD.md",
+   "artifacts": [
+    {
+     "path": "models/bp2_typology_redflag_detection/bp2_notebook3_champion_li_medium.pkl",
+     "bytes": 24723780,
+     "sha256_sidecar": "138fc59422e53820bba05b80b099a22901571891298e61007a1215a9a208a854",
+     "sidecar_matches_file": true
+    },
+    {
+     "path": "models/bp2_typology_redflag_detection/bp2_notebook3_label_encoder_li_medium.pkl",
+     "bytes": 296,
+     "sha256_sidecar": "0aea8280b82ed74d49fed754c7025d3f47b4ec93d2db5497863a666f593e2816",
+     "sidecar_matches_file": true
+    }
+   ]
+  },
+  {
+   "model_id": "AML-BP3-001",
+   "name": "Transaction Network & Graph Intelligence",
+   "business_problem": "BP3",
+   "question": "Does an account's place in the payment network raise its risk?",
+   "owner": "Model owner (portfolio)",
+   "champion": "2-hop proximity to a TRAIN-flagged account",
+   "primary_variant": "LI-Medium",
+   "decision_threshold": null,
+   "validation_verdict": "PASS",
+   "gate1_verdict": "PASS",
+   "gate2_verdict": "PASS",
+   "results_generated_utc": "2026-10-12T04:49:33.503799+00:00",
+   "validation_reports": [
+    "reports/bp3_network_graph_intelligence/bp3_notebook3_validation_report_li_medium.json"
+   ],
+   "policy_file": "BP3_Network_Graph_Intelligence/config/bp3_policy.json",
+   "card": "reports/bp3_network_graph_intelligence/RULE_CARD.md",
+   "artifacts": [
+    {
+     "path": "models/bp3_network_graph_intelligence/bp3_notebook3_champion_rule_li_medium.json",
+     "bytes": 421,
+     "sha256_sidecar": "ca0fd5c1cc9ecfc97d85480afbddcaad9073b6069723f7b5715e553a74bf83c1",
+     "sidecar_matches_file": true
+    },
+    {
+     "path": "models/bp3_network_graph_intelligence/bp3_notebook3_near_train_flagged_lookup_li_medium.parquet",
+     "bytes": 24532481,
+     "sha256_sidecar": "c21cbd395b04d025f2e3592b2ccb5abb7b2bb6d4a06565ce295e669f50222596",
+     "sidecar_matches_file": true
+    }
+   ]
+  },
+  {
+   "model_id": "AML-BP4-001",
+   "name": "Structuring & Smurfing Detection",
+   "business_problem": "BP4",
+   "question": "Which transactions look like structuring below reporting thresholds?",
+   "owner": "Model owner (portfolio)",
+   "champion": "XGBoost",
+   "primary_variant": "LI-Medium",
+   "decision_threshold": 0.9792634844779968,
+   "validation_verdict": "PASS",
+   "gate1_verdict": "PASS",
+   "gate2_verdict": "PASS",
+   "results_generated_utc": "2026-10-01T16:42:51.285856+00:00",
+   "validation_reports": [
+    "reports/bp4_structuring_smurfing_detection/bp4_notebook3_validation_report_li_medium.json",
+    "reports/bp4_structuring_smurfing_detection/bp4_notebook3_validation_report_hi_small.json"
+   ],
+   "policy_file": "BP4_Structuring_Smurfing_Detection/config/bp4_policy.json",
+   "card": "reports/bp4_structuring_smurfing_detection/MODEL_CARD.md",
+   "artifacts": [
+    {
+     "path": "models/bp4_structuring_smurfing_detection/bp4_notebook3_champion_li_medium.pkl",
+     "bytes": 1699812,
+     "sha256_sidecar": "2287d370d49d1a465bcd9fda4950f33f8a62806aba8cf0086dd5d4a257cd0751",
+     "sidecar_matches_file": true
+    }
+   ]
+  },
+  {
+   "model_id": "AML-BP5-001",
+   "name": "Correspondent Banking & Cross-Border Wire Risk",
+   "business_problem": "BP5",
+   "question": "Which cross-border and correspondent payments carry laundering risk?",
+   "owner": "Model owner (portfolio)",
+   "champion": "XGBoost",
+   "primary_variant": "LI-Medium",
+   "decision_threshold": 0.9814317226409912,
+   "validation_verdict": "PASS",
+   "gate1_verdict": "PASS",
+   "gate2_verdict": "PASS",
+   "results_generated_utc": "2026-10-02T10:40:41.903389+00:00",
+   "validation_reports": [
+    "reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_li_medium.json",
+    "reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_hi_small.json"
+   ],
+   "policy_file": "BP5_Correspondent_CrossBorder_Risk/config/bp5_policy.json",
+   "card": "reports/bp5_correspondent_banking_crossborder_risk/MODEL_CARD.md",
+   "artifacts": [
+    {
+     "path": "models/bp5_correspondent_banking_crossborder_risk/bp5_li_medium_model_v1.pkl",
+     "bytes": 1682159,
+     "sha256_sidecar": "e4a5908c3f4cee13456c7adc4e2653ca6b41de098565e0608e4f565a68178b0b",
+     "sidecar_matches_file": true
+    }
+   ]
+  },
+  {
+   "model_id": "AML-BP6-001",
+   "name": "Enterprise Compliance Monitoring (platform roll-up)",
+   "business_problem": "BP6",
+   "question": "Do BP1-BP5's results reconcile into one compliance view?",
+   "owner": "Model owner (portfolio)",
+   "champion": "Pure roll-up (no model)",
+   "primary_variant": "Platform",
+   "decision_threshold": null,
+   "validation_verdict": "PASS",
+   "gate1_verdict": "PASS",
+   "gate2_verdict": "PASS",
+   "results_generated_utc": "2026-10-12T06:42:04.217891+00:00",
+   "validation_reports": [
+    "reports/bp6_enterprise_compliance_monitoring/bp6_notebook3_platform_validation_report.json"
+   ],
+   "policy_file": "BP6_Enterprise_Compliance_Monitoring/config/bp6_policy.json",
+   "card": "reports/bp6_enterprise_compliance_monitoring/PLATFORM_CARD.md",
+   "artifacts": []
+  }
+ ]
+}

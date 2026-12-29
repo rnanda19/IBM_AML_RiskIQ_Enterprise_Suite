@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{color-scheme:light;
+  --page:#fff7f8;--surface:#ffffff;--surface-2:#fdf2f8;--ink:#1f1020;--ink-2:#5f5566;--grid:#eadfe6;--axis:#c9b8c4;
+  --border:rgba(60,10,40,.10);--shadow:0 1px 2px rgba(60,10,40,.06),0 8px 24px rgba(60,10,40,.06);
+  --s1:#e11d48;--s2:#c026d3;--s3:#0d9488;--s4:#f59e0b;--muted:#9aa1ab;
+  --good:#15803d;--warning:#b45309;--critical:#b91c1c;
+  --hero-a:#2a0611;--hero-b:#4c0519;--hero-c:#86198f;--accent:#e11d48;--radius:14px}
+:root[data-theme="dark"]{color-scheme:dark;
+  --page:#070b18;--surface:#121528;--surface-2:#191c33;--ink:#eef0ff;--ink-2:#a3adc8;--grid:#272b45;--axis:#3a3f60;
+  --border:rgba(255,255,255,.10);--shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.35);
+  --s1:#f43f5e;--s2:#e879f9;--s3:#2dd4bf;--s4:#fbbf24;--good:#4ade80;--warning:#fbbf24;--critical:#f87171;
+  --hero-a:#070b18;--hero-b:#4c0519;--hero-c:#701a75;--accent:#f43f5e}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--ink);line-height:1.45;padding-bottom:36px}
+.hero{position:relative;color:#fff;padding:32px 40px 28px;background:linear-gradient(120deg,var(--hero-a),var(--hero-b),var(--hero-c),var(--hero-b));background-size:300% 300%;animation:flow 18s ease infinite}
+@keyframes flow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.hero h1{margin:0 0 6px;font-size:28px}.hero p{margin:0;opacity:.9;max-width:1000px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{padding:4px 11px;border-radius:999px;font-size:12.5px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25)}
+.verdict{display:inline-flex;gap:8px;align-items:center;margin-top:14px;padding:8px 14px;border-radius:10px;font-weight:650;background:#fff;color:#111}
+.verdict i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.topbtns{position:absolute;right:28px;top:22px;display:flex;gap:8px}
+.btn{cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;padding:7px 12px;border-radius:9px;font:inherit;font-size:13px}
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);display:flex;gap:2px;padding:0 28px;overflow-x:auto}
+nav.tabs a{padding:12px 14px;color:var(--ink-2);text-decoration:none;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
+nav.tabs a:hover{color:var(--ink);border-bottom-color:var(--accent)}
+.filters{position:sticky;top:45px;z-index:19;background:var(--page);border-bottom:1px solid var(--border);padding:9px 28px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.pill{cursor:pointer;user-select:none;padding:4px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2)}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{padding:22px 28px 60px;max-width:1500px;margin:0 auto}
+section{scroll-margin-top:100px;margin-bottom:30px}section>h2{font-size:19px;margin:0 0 4px}
+.lead{margin:0 0 12px;color:var(--ink-2)}
+.grid{display:grid;gap:14px}.k4{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.c2{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
+.card h3{margin:0 0 2px;font-size:14.5px}.card .sub{font-size:12.5px;color:var(--ink-2);margin-bottom:6px}
+.kpi .lab{font-size:12.5px;color:var(--ink-2)}.kpi .val{font-size:28px;font-weight:700;margin:4px 0 2px}.kpi .note{font-size:12px;color:var(--ink-2)}
+.chart{width:100%;height:330px}
+.tablewrap{max-height:420px;overflow:auto;border-radius:10px;border:1px solid var(--border)}
+table.dt{width:100%;border-collapse:collapse;font-size:13px}
+table.dt th{position:sticky;top:0;background:var(--surface-2);text-align:left;color:var(--ink-2);padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap}
+table.dt td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top;font-variant-numeric:tabular-nums}
+td.pass{color:var(--good);font-weight:650}td.fail{color:var(--critical);font-weight:650}
+.tools{margin:0 0 8px}.tools input{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-width:240px}
+.callout{border-left:5px solid var(--s2)}
+.facts{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-top:10px}
+.fact{border:1px solid var(--border);border-radius:10px;padding:8px 12px}.fact .l{font-size:11.5px;color:var(--ink-2);text-transform:uppercase}.fact .v{font-weight:650}
+.rec{margin-bottom:12px}.rec h4{margin:0 0 6px}.prio{font-size:11.5px;font-weight:650;padding:2px 9px;border-radius:999px;color:#fff;margin-left:6px}
+.smart{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:13px}.smart b{color:var(--ink-2)}
+footer{padding:20px 28px;color:var(--ink-2);font-size:12.5px;border-top:1px solid var(--border);background:var(--surface)}
+.srcbar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 28px;font-size:12px;color:var(--ink-2);background:var(--surface);border-top:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:700px){.c2{grid-template-columns:1fr}.hero{padding:22px}.topbtns{position:static;margin-bottom:10px}}
+@media print{nav.tabs,.filters,.topbtns,.srcbar{display:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="topbtns"><button class="btn" id="themeBtn" type="button">Light / dark</button><button class="btn" type="button" onclick="window.print()">Print</button></div>
+  <h1 id="title"></h1><p id="subtitle"></p>
+  <div class="verdict"><i id="vdot"></i><span id="verdict"></span></div>
+  <div class="chips" id="meta"></div>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<div class="filters" id="filters"></div>
+<main>
+  <section id="summary"><h2>Executive summary</h2><p class="lead" id="headline"></p>
+    <div class="card callout" id="about" hidden></div>
+    <div class="grid k4" id="kpis" style="margin-top:14px"></div>
+  </section>
+  <section id="charts"><h2>Charts</h2><p class="lead">Every chart is drawn from the unit's saved results; the filter above applies to charts and tables that carry its column.</p><div class="grid c2" id="chartGrid"></div></section>
+  <section id="recs" hidden><h2>SMART recommendations</h2><div id="recList"></div></section>
+  <section id="tables"><h2>Tables</h2><div id="tableList"></div></section>
+  <section id="appendix" hidden><h2 id="appTitle"></h2><div class="card"><div class="tablewrap" id="appTable"></div></div></section>
+</main>
+<footer><div id="footlines"></div><div id="sameTruthStatic">__SAME_TRUTH__</div></footer>
+<div class="srcbar" id="srcbar"></div>
+<script>/*__ECHARTS__*/</script>
+<script>
+const D=/*__DATA__*/;
+const e=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const root=document.documentElement;
+const saved=localStorage.getItem('aml-theme');
+if(saved)root.dataset.theme=saved;else if(matchMedia('(prefers-color-scheme: dark)').matches)root.dataset.theme='dark';
+$('themeBtn').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';localStorage.setItem('aml-theme',root.dataset.theme);drawCharts();};
+$('title').textContent=D.title;$('subtitle').textContent=D.subtitle;$('verdict').textContent='Verdict: '+D.verdict;
+$('vdot').style.background={good:'#16a34a',warning:'#f59e0b',critical:'#dc2626'}[D.verdict_tone]||'#9aa1ab';
+$('meta').innerHTML=(D.meta||[]).map(m=>`<span class="chip">${e(m)}</span>`).join('');
+$('headline').textContent=D.headline;
+$('footlines').innerHTML=(D.footer||[]).map(f=>`<div>${e(f)}</div>`).join('');
+const tabs=[['summary','Summary'],['charts','Charts'],['tables','Tables']];
+if(D.recommendations&&D.recommendations.length)tabs.splice(2,0,['recs','Recommendations']);
+if(D.data_source)tabs.push(['appendix','Data source']);
+$('tabs').innerHTML=tabs.map(([id,l])=>`<a href="#${id}">${e(l)}</a>`).join('');
+// ---- filter
+const F=D.filter||null;let sel=null;
+if(F){$('filters').innerHTML=`<b>${e(F.label)}:</b>`+['All'].concat(F.values).map(v=>`<span class="pill${v==='All'?' on':''}" data-v="${e(v)}">${e(v)}</span>`).join('');
+  $('filters').querySelectorAll('.pill').forEach(p=>p.onclick=()=>{$('filters').querySelectorAll('.pill').forEach(q=>q.classList.remove('on'));p.classList.add('on');sel=p.dataset.v==='All'?null:p.dataset.v;refresh();});}
+else{$('filters').innerHTML='<span>No filter applies to this unit - every table is shown in full.</span>';}
+const rowsOf=k=>{const t=D.tables[k];if(!t)return[];return t.rows.filter(r=>!F||sel===null||!(F.col in r)||r[F.col]===sel);};
+const fmt=(v,f)=>{if(v===null||v===undefined||v==='')return'-';if(typeof v!=='number')return String(v);
+  if(f==='pct')return(v*100).toFixed(1)+'%';if(f==='x')return v.toFixed(2)+'x';if(f==='int')return Math.round(v).toLocaleString('en-US');
+  if(f==='usd'){const a=Math.abs(v);return a>=1e9?'$'+(v/1e9).toFixed(2)+'B':a>=1e6?'$'+(v/1e6).toFixed(2)+'M':a>=1e3?'$'+(v/1e3).toFixed(1)+'K':'$'+v.toFixed(0);}
+  return Math.abs(v)<10?v.toFixed(4):v.toLocaleString('en-US',{maximumFractionDigits:1});};
+// ---- live tiles (recalculated from the filtered rows)
+function liveTiles(){const L=D.live||[];$('kpis').innerHTML=L.map(t=>{const r=rowsOf(t.table);let v;
+  if(t.agg==='count')v=r.length;else if(t.agg==='count_true')v=r.filter(x=>x[t.col]===true||x[t.col]==='Pass'||x[t.col]==='PASS').length;
+  else if(t.agg==='sum')v=r.reduce((a,x)=>a+(+x[t.col]||0),0);else if(t.agg==='max')v=Math.max(...r.map(x=>+x[t.col]));else v=r.length?r[0][t.col]:null;
+  const shown=t.agg==='count_true'?`${v} of ${r.length}`:fmt(v,t.fmt);
+  return `<div class="card kpi"><div class="lab">${e(t.label)}</div><div class="val">${e(shown)}</div><div class="note">${e(t.note||'')}</div></div>`;}).join('');}
+// ---- charts
+let charts=[];
+function css(n){return getComputedStyle(root).getPropertyValue(n).trim();}
+function drawCharts(){charts.forEach(c=>c.dispose());charts=[];const grid=$('chartGrid');
+  if(!grid.dataset.built){grid.innerHTML=(D.charts||[]).map((c,i)=>`<div class="card"><h3>${e(c.title)}</h3><div class="sub">${e(c.sub||'')}</div><div class="chart" id="ch${i}"></div></div>`).join('')||'<p>No chart: this unit\'s saved results hold no series to plot.</p>';grid.dataset.built=1;}
+  const pal=[css('--s1'),css('--s2'),css('--s3'),css('--s4')];
+  (D.charts||[]).forEach((c,i)=>{const el=$('ch'+i);if(!el||typeof echarts==='undefined')return;const ch=echarts.init(el);charts.push(ch);
+    const r=rowsOf(c.table);const cats=r.map(x=>String(x[c.x]));const horiz=c.type==='hbar';
+    const series=c.ys.map((y,j)=>({name:y,type:c.type==='line'?'line':'bar',data:r.map(x=>x[y]),itemStyle:{color:pal[j%4]},smooth:true,animationDuration:700}));
+    const val={type:'value',axisLabel:{color:css('--ink-2')},splitLine:{lineStyle:{color:css('--grid')}}};
+    const cat={type:'category',data:cats,axisLabel:{color:css('--ink-2'),interval:0,width:horiz?170:90,overflow:'truncate',rotate:horiz?0:(cats.length>5?25:0)},axisLine:{lineStyle:{color:css('--axis')}}};
+    ch.setOption({tooltip:{trigger:'axis'},legend:{show:c.ys.length>1,textStyle:{color:css('--ink-2')}},grid:{left:horiz?180:56,right:20,top:c.ys.length>1?32:16,bottom:horiz?28:60},
+      xAxis:horiz?val:cat,yAxis:horiz?Object.assign({},cat,{inverse:true}):val,series});});}
+addEventListener('resize',()=>charts.forEach(c=>c.resize()));
+// ---- tables
+function cell(v){if(v===true||v==='Pass'||v==='PASS')return['pass',v===true?'Pass':v];if(v===false||v==='Fail'||v==='FAIL')return['fail',v===false?'Fail':v];
+  return['',typeof v==='number'?(Number.isInteger(v)?v.toLocaleString('en-US'):(Math.abs(v)<10?v.toFixed(4):v.toLocaleString('en-US',{maximumFractionDigits:1}))):(v??'')];}
+function tableHtml(k,q){const t=D.tables[k];let r=rowsOf(k);if(q)r=r.filter(x=>Object.values(x).some(v=>String(v).toLowerCase().includes(q)));
+  const s=sortState[k];if(s)r=[...r].sort((a,b)=>(a[s.c]>b[s.c]?1:a[s.c]<b[s.c]?-1:0)*s.d);
+  return `<table class="dt"><tr>${t.cols.map(c=>`<th data-k="${e(k)}" data-c="${e(c)}">${e(c)}</th>`).join('')}</tr>`+
+    r.map(x=>'<tr>'+t.cols.map(c=>{const[cl,v]=cell(x[c]);return`<td class="${cl}">${e(v)}</td>`;}).join('')+'</tr>').join('')+'</table>';}
+const sortState={};
+function drawTables(){$('tableList').innerHTML=(D.table_order||Object.keys(D.tables)).map(k=>`<div class="card" style="margin-bottom:14px"><h3>${e(D.tables[k].title)}</h3>
+  <div class="tools"><input type="search" placeholder="Search this table" data-q="${e(k)}"></div><div class="tablewrap" id="tw_${e(k)}">${tableHtml(k,'')}</div></div>`).join('');
+  bindTables();}
+function bindTables(){document.querySelectorAll('input[data-q]').forEach(i=>i.oninput=()=>{$('tw_'+i.dataset.q).innerHTML=tableHtml(i.dataset.q,i.value.toLowerCase());bindTables();});
+  document.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k,c=h.dataset.c;sortState[k]={c,d:sortState[k]&&sortState[k].c===c?-sortState[k].d:1};
+    const q=document.querySelector(`input[data-q="${k}"]`);$('tw_'+k).innerHTML=tableHtml(k,q?q.value.toLowerCase():'');bindTables();});}
+// ---- recommendations + data source
+if(D.recommendations&&D.recommendations.length){$('recs').hidden=false;const pc={High:'#dc2626',Medium:'#b45309',Low:'#2563eb'};
+  $('recList').innerHTML=D.recommendations.map(r=>`<div class="card rec"><h4>${e(r.id)} ${e(r.title)}<span class="prio" style="background:${pc[r.priority]||'#6b7280'}">${e(r.priority)}</span></h4>
+  <div class="smart">${['specific','measurable','achievable','relevant','time_bound','owner','evidence'].filter(k=>r[k]).map(k=>`<b>${e(k.replace('_','-'))}</b><span>${e(r[k])}</span>`).join('')}</div></div>`).join('');}
+if(D.data_source){const s=D.data_source;$('about').hidden=false;
+  $('about').innerHTML=`<h3>${e(s.about_title)}</h3><p>${e(s.about)}</p><div class="facts">${(s.facts||[]).map(f=>`<div class="fact"><div class="l">${e(f.label)}</div><div class="v">${e(f.value)}</div></div>`).join('')}</div>`;
+  $('srcbar').textContent=s.footer;$('appendix').hidden=false;$('appTitle').textContent=s.appendix_title;
+  $('appTable').innerHTML='<table class="dt">'+s.table.rows.map(r=>`<tr><td><b>${e(r[s.table.cols[0]])}</b></td><td>${e(r[s.table.cols[1]])}</td></tr>`).join('')+'</table>';}
+function refresh(){liveTiles();drawCharts();drawTables();}
+refresh();
+</script>
+</body>
+</html>

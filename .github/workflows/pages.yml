@@ -7,6 +7,9 @@ on:
     paths:
       - "site/**"
       - "reports/**/executive_package/**"
+      - "BP*_*/reports/**"
+      - "99_Executive_Rollup/reports/**"
+      - "src/aml_riskiq/reporting/unit_feeds.py"
       - "docs/assets/**"
       - "docs/architecture/**"
       - "scripts/build_site.py"
@@ -28,6 +31,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - run: pip install pandas numpy
       - name: The committed site is current with the saved results
         run: python scripts/build_site.py --check
       - name: Assemble the Pages artifact

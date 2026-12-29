@@ -1,0 +1,3 @@
+tier,alerts,precision_within_tier
+tier1 auto sar recommend,542,0.6531365313653137
+tier2 investigator queue,4529,0.08059174210642527
