@@ -1,34 +1,34 @@
-# BP6 Enterprise AML Compliance Monitoring & Regulatory Reporting -- platform rollup batch job
-# Build context: this Dockerfile expects to be built with the repository root as build
-# context (docker build -f src/docker/bp6_enterprise_compliance_monitoring/Dockerfile .),
-# so the COPY paths below are relative to the repo root, not this Dockerfile's own folder.
+# BP6 Enterprise AML Compliance Monitoring -- one-shot batch rollup job (no port, no API).
+# Re-executes the executive rollup notebook against the committed BP1-BP5 results and writes the five-format
+# executive package into the mounted reports/ volume. Build from the repository root:
+#   docker build -f src/docker/bp6_enterprise_compliance_monitoring/Dockerfile .
+#   docker run --rm --read-only --tmpfs /tmp -v "$PWD/reports:/app/reports" -v "$PWD/models:/app/models:ro" <image>
 #
-# IMPORTANT -- this is NOT a scoring API, unlike BP1/BP3/BP4/BP5's Docker images. BP6 has no
-# trained model and no structural signal of its own to score with -- it is a pure, read-only
-# rollup of BP1-BP5's own already-computed real figures. This image runs BP6's own reporting
-# pipeline (the extractor script + Notebooks 2-4's logic) as a ONE-SHOT BATCH JOB against the
-# real BP1-BP5 report artifacts mounted in via the `reports/` volume, and writes its own real
-# five-format executive package back out to that same mounted volume. No port is exposed --
-# there is nothing to serve.
-FROM python:3.11-slim
+#   - slim base image pinned by digest; full analytics requirements (the notebook builds Word/Excel/PowerPoint)
+#   - non-root uid/gid 10001; read-only root filesystem: the executed notebook copy goes to /tmp, the
+#     report outputs to the mounted reports/ volume
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    HOME=/tmp JUPYTER_RUNTIME_DIR=/tmp/jupyter-runtime JUPYTER_DATA_DIR=/tmp/jupyter-data \
+    IPYTHONDIR=/tmp/ipython MPLCONFIGDIR=/tmp/matplotlib
 
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY src/ ./src/
-COPY notebooks/bp6_enterprise_compliance_monitoring/ ./notebooks/bp6_enterprise_compliance_monitoring/
-COPY PROJECT_STRUCTURE_LOCKED.md .
+RUN groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp --shell /usr/sbin/nologin app
+
+COPY --chown=10001:10001 src/ ./src/
+COPY --chown=10001:10001 notebooks/bp6_enterprise_compliance_monitoring/ ./notebooks/bp6_enterprise_compliance_monitoring/
+COPY --chown=10001:10001 PROJECT_STRUCTURE_LOCKED.md .
 
 ENV AML_RISKIQ_SUITE_ROOT=/app
 
-# Runs the one consolidated notebook end-to-end and writes its executed copy back out --
-# per the user's explicit 2026-10-02 "only one ipynb" request, BP6's reporting pipeline is
-# authored as a single real .ipynb, not 4 separate .py scripts (see
-# 00_Executive_Rollup_Report.ipynb and LESSONS_LEARNED_APPLIED.md). RESOLVED (2026-10-02,
-# hardening pass): this image's own requirements.txt previously did not list
-# nbformat/nbconvert/ipykernel -- added (nbformat>=5.10, nbconvert>=7.16, ipykernel>=6.29) in
-# this pass. The dedicated GitHub Actions workflow builds this image, executes the notebook against committed report/model artifacts, and checks required outputs.
-CMD ["jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace", \
+USER 10001:10001
+
+HEALTHCHECK NONE
+CMD ["jupyter", "nbconvert", "--to", "notebook", "--execute", "--output-dir", "/tmp/executed", \
      "notebooks/bp6_enterprise_compliance_monitoring/IBM AML RiskIQ Enterprise Suite 00_Executive_Rollup_Report.ipynb"]

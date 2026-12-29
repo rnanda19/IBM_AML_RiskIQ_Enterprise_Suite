@@ -418,9 +418,12 @@ def test_requests_emit_structured_audit_log_lines(client, caplog):
     record = json.loads(records[-1].message)
     assert record["service"] == "case_management_service"
     assert record["method"] == "GET"
-    assert record["path"] == f"/alerts/{alert_id}"
+    assert record["path"] == "/alerts/{alert_id}"  # route template: bounded label cardinality
     assert record["status_code"] == 200
-    assert record["caller_id"] != "anonymous"  # real key fingerprint, never the raw key
+    # v1.2.0: log lines carry no client identity, IP or key-derived value at all -- the
+    # case-management audit TRAIL (store) still records the actor; per-client counts are metrics.
+    for forbidden in ("caller_id", "client_ip", "client"):
+        assert forbidden not in record
     assert "key-inv" not in json.dumps(record)  # the raw API key must never appear in the audit log
 
 
@@ -590,7 +593,7 @@ def test_ingest_emits_structured_audit_log_line(client, caplog):
     assert record["method"] == "POST"
     assert record["path"] == "/alerts/ingest"
     assert record["status_code"] == 201
-    assert record["caller_id"] != "anonymous"
+    assert "caller_id" not in record and "client_ip" not in record
     assert "key-analyst" not in json.dumps(record)
 
 

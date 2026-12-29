@@ -1,0 +1,14 @@
+# Runtime dependencies of the HTTP services only (BP1-BP5 scoring + case management).
+# Pinned against requirements.txt (pip-compile/uv -c), so a container scores with exactly the
+# library versions the tests ran with. Regenerate with:  make lock-service
+fastapi
+uvicorn
+slowapi
+httpx
+pydantic
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+xgboost-cpu==3.2.0  # same library and version as requirements.txt, CPU-only wheel (no 200 MB CUDA NCCL)

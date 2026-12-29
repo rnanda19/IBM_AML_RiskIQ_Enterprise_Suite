@@ -1,0 +1,8 @@
+# Operations layer (optional): model registry, pipeline orchestration, AI-agent tool server
+# pip install -r requirements-ops.txt
+mlflow==3.19.0
+prefect==3.9.9
+mcp==2.4.1
+httpx>=0.27
+nbclient>=0.10
+ipykernel>=6.29

@@ -1,56 +1,43 @@
-# BP5 Correspondent Banking & Cross-Border Wire Risk -- deployable scoring service
-# Build context: this Dockerfile expects to be built with the repository root as build
-# context (docker build -f src/docker/bp5_correspondent_banking_crossborder_risk/Dockerfile .),
-# so the COPY paths below are relative to the repo root, not this Dockerfile's own folder.
-# Real champion model file (generated 2026-10-02T10:40:41.903389+00:00,
-# variant LI-Medium) is copied in explicitly below -- never defaulted to a path that
-# isn't actually present in the image.
+# BP5 Correspondent Banking & Cross-Border Wire Risk -- scoring API image.
+# Build from the repository root:  docker build -f src/docker/bp5_correspondent_banking_crossborder_risk/Dockerfile .
 #
-# RESOLVED (2026-10-02, hardening pass): src/services/bp5_scoring_service.py has been
-# extracted from Notebook 3's in-kernel scoring self-test (score_transaction copied verbatim;
-# both variants' real FastAPI self-test already proved it bit-identical to direct batch
-# predict_proba -- 5,000 rows checked, 0 mismatches, max_abs_diff=0.0) and its structural
-# pytest suite (tests/bp5_correspondent_banking_crossborder_risk/test_bp5_scoring_service.py,
-# against a synthetic stub classifier, never this BP's real trained model) passes 5/5. This
-# BP's docker-compose.yml build context was also found and fixed in this same pass: it was
-# "../../../.." (one level above the real repo root, the exact bug already fixed platform-
-# wide for BP1-BP4 but missed here since BP5 had not been hardened yet) -- corrected to
-# "../../..", verified via realpath --relative-to against the real repo root.
-FROM python:3.11-slim
+# Security choices (each one real, none decorative):
+#   - slim base image pinned by digest (Dependabot proposes new digests; minor/major Python bumps are ignored
+#     because the committed model pickles are verified on Python 3.11)
+#   - only the service runtime dependencies (requirements-service.txt, pinned to requirements.txt)
+#   - the committed champion artifact AND its SHA-256 sidecar are copied in; the service refuses an artifact
+#     that does not match its fingerprint (a pickle can run code) and reports itself not ready (/ready 503)
+#   - non-root uid/gid 10001 (matches the Kubernetes securityContext); runs with a read-only root filesystem
+#     (only /tmp is writable: alert outbox and Python temp files)
+#   - fail-closed auth: refuses to start unless AML_RISKIQ_API_KEYS is configured
+#   - one Uvicorn worker per container: scale out with replicas, which also keeps the Prometheus counters exact
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
 WORKDIR /app
 
-# Secure container default: refuse startup unless API keys are configured.
-ENV AML_RISKIQ_REQUIRE_AUTH=true
+COPY requirements-service.txt .
+RUN pip install --no-cache-dir -r requirements-service.txt
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt fastapi uvicorn
+RUN groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp --shell /usr/sbin/nologin app \
+    && mkdir -p /app/data/alert_outbox && chown -R 10001:10001 /app/data
 
-COPY src/ ./src/
-COPY models/bp5_correspondent_banking_crossborder_risk/bp5_li_medium_model_v1.pkl \
-     ./models/bp5_correspondent_banking_crossborder_risk/bp5_li_medium_model_v1.pkl
+COPY --chown=10001:10001 src/ ./src/
+COPY --chown=10001:10001 models/bp5_correspondent_banking_crossborder_risk/bp5_li_medium_model_v1.pkl models/bp5_correspondent_banking_crossborder_risk/bp5_li_medium_model_v1.pkl.sha256 ./models/bp5_correspondent_banking_crossborder_risk/
+COPY --chown=10001:10001 reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_li_medium.json ./reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_li_medium.json
 
-# FOUND + FIXED (2026-10-02, hardening pass): this image never copied the real saved
-# validation-report JSON into /app/reports/ -- the service module reads its
-# feature_cols/threshold/champion_name etc. from that exact file at import time and
-# raises FileNotFoundError if it is missing, so this image would have built "successfully"
-# and then crashed on every container start. Copied in explicitly below, same discipline as
-# the model artifact above.
-COPY reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_li_medium.json \
-     ./reports/bp5_correspondent_banking_crossborder_risk/bp5_notebook3_validation_report_li_medium.json
+ENV AML_RISKIQ_REQUIRE_AUTH=true \
+    AML_RISKIQ_SUITE_ROOT=/app \
+    AML_RISKIQ_ALERT_OUTBOX_DIR=/tmp/alert_outbox \
+    BP5_CHAMPION_MODEL_PATH=/app/models/bp5_correspondent_banking_crossborder_risk/bp5_li_medium_model_v1.pkl \
+    BP5_DATASET_VARIANT=LI-Medium
 
-ENV BP5_CHAMPION_MODEL_PATH=/app/models/bp5_correspondent_banking_crossborder_risk/bp5_li_medium_model_v1.pkl
-ENV BP5_DATASET_VARIANT=LI-Medium
-
-# Hardening (this session): run as a non-root user, and give Docker's own HEALTHCHECK
-# visibility into the real /health endpoint this service already exposes -- previously only
-# docker-verify.yml's own curl polling loop checked it; now the image reports its own health
-# natively too (docker ps / a real orchestrator's liveness probe can both use it).
-RUN addgroup --system app && adduser --system --ingroup app app \
-    && chown -R app:app /app
-USER app
+USER 10001:10001
 
 EXPOSE 8002
-HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8002/health', timeout=2)" || exit 1
-CMD ["uvicorn", "src.aml_riskiq.serving.bp5_scoring_service:app", "--host", "0.0.0.0", "--port", "8002"]
+HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=5 \
+    CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=2).status == 200 else 1)"]
+CMD ["uvicorn", "src.aml_riskiq.serving.bp5_scoring_service:app", "--host", "0.0.0.0", "--port", "8002", "--workers", "1", "--no-server-header"]

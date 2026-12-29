@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you refer to this platform or its methods, please cite it as below."
+title: "IBM AML RiskIQ Enterprise Suite: anti-money-laundering detection, alerting and case management with model governance and MLOps"
+type: software
+authors:
+  - given-names: Nandagopal
+    alias: rnanda19
+version: 1.2.0
+date-released: "2026-12-29"
+license-url: "https://github.com/rnanda19/IBM_AML_RiskIQ_Enterprise_Suite/blob/main/LICENSE"
+repository-code: "https://github.com/rnanda19/IBM_AML_RiskIQ_Enterprise_Suite"
+url: "https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/"
+keywords: [anti-money laundering, AML, transaction monitoring, graph analytics, structuring, XGBoost, model risk management, MLOps]
+references:
+  - type: data
+    title: "IBM Transactions for Anti Money Laundering (AML)"
+    authors:
+      - name: "IBM Research"
+    url: "https://github.com/IBM/AML-Data"
+    year: 2023

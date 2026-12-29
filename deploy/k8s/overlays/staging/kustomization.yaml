@@ -1,0 +1,88 @@
+# Staging overlay: same images and controls as production in its own namespace, one replica each, own hostnames.
+# Every release is deployed here first and smoke-tested before production (.github/workflows/deploy.yml).
+#   kubectl create namespace aml-riskiq-staging
+#   kubectl create secret generic aml-riskiq-api-keys -n aml-riskiq-staging --from-literal=...
+#   kubectl apply -k deploy/k8s/overlays/staging
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: aml-riskiq-staging
+resources:
+  - ../../base
+replicas:
+  - name: bp1-scoring
+    count: 1
+  - name: bp2-scoring
+    count: 1
+  - name: bp3-scoring
+    count: 1
+  - name: bp4-scoring
+    count: 1
+  - name: bp5-scoring
+    count: 1
+images:
+  - name: ghcr.io/rnanda19/aml-riskiq-case-management
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp1-scoring
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp2-scoring
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp3-scoring
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp4-scoring
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp5-scoring
+    newTag: 1.2.0
+patches:
+  - target: {kind: Namespace, name: aml-riskiq}
+    patch: |-
+      - {op: replace, path: /metadata/name, value: aml-riskiq-staging}
+  - target: {kind: HorizontalPodAutoscaler, name: bp1-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minReplicas, value: 1}
+      - {op: replace, path: /spec/maxReplicas, value: 2}
+  - target: {kind: PodDisruptionBudget, name: bp1-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minAvailable, value: 0}
+  - target: {kind: HorizontalPodAutoscaler, name: bp2-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minReplicas, value: 1}
+      - {op: replace, path: /spec/maxReplicas, value: 2}
+  - target: {kind: PodDisruptionBudget, name: bp2-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minAvailable, value: 0}
+  - target: {kind: HorizontalPodAutoscaler, name: bp3-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minReplicas, value: 1}
+      - {op: replace, path: /spec/maxReplicas, value: 2}
+  - target: {kind: PodDisruptionBudget, name: bp3-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minAvailable, value: 0}
+  - target: {kind: HorizontalPodAutoscaler, name: bp4-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minReplicas, value: 1}
+      - {op: replace, path: /spec/maxReplicas, value: 2}
+  - target: {kind: PodDisruptionBudget, name: bp4-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minAvailable, value: 0}
+  - target: {kind: HorizontalPodAutoscaler, name: bp5-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minReplicas, value: 1}
+      - {op: replace, path: /spec/maxReplicas, value: 2}
+  - target: {kind: PodDisruptionBudget, name: bp5-scoring}
+    patch: |-
+      - {op: replace, path: /spec/minAvailable, value: 0}
+  - target: {kind: Ingress, name: aml-riskiq}
+    patch: |-
+      - {op: replace, path: /spec/tls/0/secretName, value: aml-riskiq-staging-tls}
+      - {op: replace, path: /spec/tls/0/hosts/0, value: bp1.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/rules/0/host, value: bp1.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/tls/0/hosts/1, value: bp2.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/rules/1/host, value: bp2.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/tls/0/hosts/2, value: bp5.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/rules/2/host, value: bp5.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/tls/0/hosts/3, value: bp3.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/rules/3/host, value: bp3.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/tls/0/hosts/4, value: bp4.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/rules/4/host, value: bp4.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/tls/0/hosts/5, value: cases.aml-riskiq-staging.example.com}
+      - {op: replace, path: /spec/rules/5/host, value: cases.aml-riskiq-staging.example.com}

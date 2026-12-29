@@ -140,7 +140,7 @@ own machine -- no authenticated GitHub API access was used), not assumed from th
   assertions executed and passed, not merely that the job was attempted.
 - No code change was required this pass -- every required check was already green on the pushed commit.
 
-## Added this session (2026-10-10), not requiring real pipeline execution
+## Added in that development pass (2026-10-10), not requiring real pipeline execution
 - Fail-closed auth gate, role-aware API keys (primitive), `/metrics` endpoint on all 5 services.
 - Fixed the real BP2/BP4 port-8001 collision (noted-but-deferred since Lesson #40) -- BP4 now on 8004.
 - Non-root user + HEALTHCHECK on all 5 service Dockerfiles (not yet build-verified locally -- pending

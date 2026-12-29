@@ -1,0 +1,14 @@
+changelog:
+  categories:
+    - title: Models and risk methodology
+      labels: [model-risk, model]
+    - title: Features
+      labels: [enhancement, feature]
+    - title: Fixes
+      labels: [bug, fix]
+    - title: Security
+      labels: [security]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Other changes
+      labels: ["*"]

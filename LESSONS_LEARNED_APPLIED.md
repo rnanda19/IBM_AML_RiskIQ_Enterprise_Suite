@@ -1,5 +1,11 @@
 # Lessons Learned - Applied From the prior credit-risk platform, the prior lending-risk platform & the prior customer-intelligence platform
 
+> **Historical record.** These lessons were written during development (September-December 2026), which was
+> AI-assisted; "the development assistant", "that development pass" and similar wording describe that process and
+> are kept as dated provenance, not as statements about the current repository. Current state: README.md,
+> CHANGELOG.md (1.2.0) and the CI results.
+
+
 Real bugs and real fixes from the three prior platform builds, consolidated into standing rules for every
 notebook and src/ module in this project. Read this before writing BP1's first notebook.
 
@@ -165,7 +171,7 @@ expression, never a Python-level loop over rows; `load_csv_cached()` (already in
 Parquet-over-CSV) is used for any file read more than once in the same BP. This is a coding-TECHNIQUE mandate,
 separate from WARP's resource-CEILING mandate (Master Plan Section 9) - both apply together. Every notebook
 wraps its heaviest operations in the existing `timer`/`timed` utilities and prints the real measured elapsed
-time; Claude never states an expected speedup number without the user's own real run confirming it - the same
+time; the development assistant never states an expected speedup number without the user's own real run confirming it - the same
 zero-fabrication discipline that governs every other reported number on this platform.
 
 ## 19. Real, log-sourced performance techniques from prior platforms - mandated together, per-operation nanosecond-scale is real, total-runtime nanosecond claims are not
@@ -226,7 +232,7 @@ STANDING RULES, now MANDATORY on every future notebook on this platform:
   must use these same two real fixes.
 
 ## 21. Full-graph Louvain community detection is not fast enough at real project scale -- caught BEFORE it reached the user's machine (BP3, 2026-09-30)
-Before writing BP3 Notebook 1, Claude ran a real, disclosed feasibility test on the user's own device (not a
+Before writing BP3 Notebook 1, the development assistant ran a real, disclosed feasibility test on the user's own device (not a
 report of the notebook's own results -- a design-time diagnostic) against HI-Small_Trans.csv, the SMALLEST real
 dataset variant this platform uses. Real, measured findings: building a compact-int-node networkx DiGraph
 (515,088 real nodes, 1,015,736 real distinct directed edges) took 3.3s and peaked at 1.5GB RAM; PageRank ran in
@@ -279,8 +285,8 @@ alert-routing tiers, and the missing scoring-service file.
 
 ## Lesson #23: BP1 Notebook 3 repeatedly crashed the reference laptop for real -- true root cause was RAM exhaustion (`assert_ram_safe()` existed since Lesson #20 but was never actually called), NOT OS sleep; full checkpoint/resume + a real memory-accumulation bug fixed (2026-10-01)
 Real incident, several real runs: BP1 Notebook 3 (Stage A/B model selection on the full LI-Medium split) hung
-or crashed the reference laptop multiple times across this session, including one real 8-hour silent hang (0%
-CPU, confirmed via Task Manager) that Claude originally misdiagnosed as a Windows-sleep-triggered
+or crashed the reference laptop multiple times across that development pass, including one real 8-hour silent hang (0%
+CPU, confirmed via Task Manager) that the development assistant originally misdiagnosed as a Windows-sleep-triggered
 joblib/multiprocessing deadlock. The user directly corrected this: sleep prevention had already been enabled
 ("system will never sleep") well before that hang, ruling the sleep theory out. Re-investigating
 `performance_setup.py` for real found the actual gap: `assert_ram_safe()` (the real, ENFORCING gate added at
@@ -405,7 +411,7 @@ conditional chart-slide call sites).
 Explicit, disclosed limitation -- NOT implemented, on purpose: real PowerPoint slide
 transitions (p:transition/p:fade). python-pptx has no public API for this; it would require
 hand-written raw OOXML with strict element-ordering rules (cSld/clrMapOvr?/transition?/
-timing?) that cannot be verified safe from this sandbox -- python-pptx re-opening the file
+timing?) that cannot be verified safe from that sandbox -- python-pptx re-opening the file
 only proves XML well-formedness, not real-PowerPoint schema validity, and no real PowerPoint
 is available here to confirm the file won't trigger a "repair" prompt. Decision: ship a
 static, Office-safe accent bar instead of an unverifiable animation, and disclose this
@@ -422,7 +428,7 @@ screenshot testing (see above). py_compile clean throughout.
 Delivered: updated report_builder.py sent via SendUserFile + device_commit_files, confirmed
 on-device (163,644 bytes, fresh mtime, zero rejected entries).
 
-STANDING REMINDER for the user: this module is never executed by Claude against real data
+STANDING REMINDER for the user: this module is never executed during development against real data
 (execution-boundary rule) -- BP1's Notebook 4 and BP2's Notebook 4 must be RE-RUN on the
 user's machine to regenerate the five-format report packages in the new branded style. Any
 already-generated HTML/Word/Excel/PPTX files currently on disk are still in the OLD style
@@ -434,7 +440,7 @@ Applied platform-wide (2026-10-01).
 Context: BP3 Notebook 1's own real pre-build diagnostic (Lesson #21) already found networkx's pure-Python
 graph algorithms show real, serious scaling problems even on HI-Small, the smallest real variant (Louvain
 did not finish in 120s). Before writing Notebook 3 (BP3's mandatory LI-Medium validation tier -- 31,251,484
-real transaction rows, confirmed via a real `wc -l` on the user's device this session), Claude proactively
+real transaction rows, confirmed via a real `wc -l` on the user's device in that development pass), the development assistant proactively
 engineered and REAL-TESTED an alternative to building a full `networkx.DiGraph` at this larger scale, rather
 than wait to discover the same class of problem a second time.
 
@@ -442,13 +448,13 @@ Real correctness check (not just asserted): a hand-rolled sparse-matrix power-it
 (scipy.sparse + numpy, fully vectorized, no DiGraph object) was verified against `networkx.pagerank()`'s
 own reference output on a real local synthetic graph (400 nodes, 2000 edges): max absolute difference
 1.45e-06, identical top-5 ranking. This exact check is reproduced live inside Notebook 3 itself (Section 0)
-so it re-verifies on every real run, not just trusted from this session's one-off test.
+so it re-verifies on every real run, not just trusted from that development pass's one-off test.
 
 Real scale/memory test, with an honest disclosure of WHERE it ran: NOT a live run against the real
-LI-Medium file on the user's own device -- the on-device sandbox this platform's Claude session uses for
+LI-Medium file on the user's own device -- the on-device sandbox the development environment uses for
 file operations has only ~4GB total RAM (confirmed via a real `psutil.virtual_memory()` check this
 session), materially less than this platform's real 8-core/16-thread/32GB target machine, so a timing/
-memory number measured there would not be representative. Instead the test ran in Claude's own cloud test
+memory number measured there would not be representative. Instead the test ran in a separate cloud test
 environment (~7.8GB RAM) against a synthetic graph matching LI-Medium's real confirmed scale (31,251,484
 edges, 2,000,000 nodes). A REAL BUG was caught here: the first version of the 2-hop proximity signal built
 a full undirected, deduplicated edge table (`pd.concat` of both directions + `drop_duplicates()`) before
@@ -568,7 +574,7 @@ correctness self-test) (2026-10-01).
 ## Lesson #29 -- pandas Series.map() on a 'category'-dtype column can silently return a Categorical, breaking numeric comparisons (BP4 Notebook 2)
 
 While testing BP4 Notebook 2 end-to-end against synthetic fixtures (before delivery -- caught
-by Claude's own pre-delivery test run, not by the user), `near_threshold_flag`'s per-currency
+by the pre-delivery test run, not by the user), `near_threshold_flag`'s per-currency
 TRAIN-fit percentile bounds were looked up via
 `df["Payment Currency"].map(train_currency_bounds["low"])`. `Payment Currency` is a real
 'category'-dtype column (per the locked TRANS_DTYPES schema, shared with BP1). pandas'
@@ -1130,7 +1136,7 @@ had been run yet. Fixed in all 4 BPs in one pass (same copy-paste origin, same f
 service got a REAL, REAL-EXECUTED pytest suite (28/28 passing across all 4 BPs combined, re-run
 twice for stability) built entirely against a synthetic stub classifier/label-encoder/lookup table
 constructed in a pytest fixture -- never against the real trained model, real label encoder, or
-real dataset, consistent with the standing execution-boundary rule (Claude writes and statically
+real dataset, consistent with the standing execution-boundary rule (the development assistant writes and statically
 verifies code; real business numbers only ever come from the user's own real notebook runs). This
 is the first time this project's `tests/` folders hold real, executable content rather than just a
 README placeholder -- `pip install pytest` was needed on-device (now installed).
@@ -1147,7 +1153,7 @@ pre-existing Low-severity findings (subprocess/pickle import notices in `report_
 consistent with that prior platform's own non-blocking-style-only scoping decision.
 
 **Honest limitation of this whole pass:** real `docker build`/`docker-compose build` could not be
-executed in this session (no Docker daemon/registry access in this sandbox, same constraint that prior platform's
+executed in that development pass (no Docker daemon/registry access in that sandbox, same constraint that prior platform's
 own hardening pass hit) -- verified instead via the same static method that prior platform used (COPY-path /
 build-context resolution check against the real on-device file tree), not a real build. The two
 notebook patches (BP2, BP3) are real code, verified via `py_compile`, but their new persisted
@@ -1228,9 +1234,9 @@ content on-device rather than trusting the tool's "written" response. Fixed by r
 bytes) plus `force: true`. STANDING TAKEAWAY: prefer `fileUuid` over `stagedPath` for
 `device_commit_files` when the outputs directory may hold same-named files from earlier sessions,
 and ALWAYS verify on-device content (md5 + a content grep, not just the "written"/"rejected"
-response) after any delivery -- this is now the second real case this session of a commit call
+response) after any delivery -- this is now the second real case in that development pass of a commit call
 reporting success while the real file ended up wrong (the first was the OneDrive sync-conflict
-bug earlier in this session).
+bug earlier in that development pass).
 
 ## Lesson #41 (2026-10-02) -- Real platform-wide doc bug found+fixed while verifying BP5 Notebook 4's real output
 
@@ -1311,13 +1317,13 @@ sheet is "Source Provenance" (not an Assumptions sheet -- BP6 invents no new ass
 listing exactly which real BP1-BP5 file each platform figure traces back to, making the
 zero-fabrication chain of custody visible in the deliverable itself.
 
-**Real tooling pitfall caught again this session (third real occurrence of the Lesson
+**Real tooling pitfall caught again that development pass (third real occurrence of the Lesson
 #40/#41-class bug):** the first `device_commit_files` call for the updated
 `report_builder.py` reported `"written"` successfully but the real on-device file still had
 the OLD (pre-BP6) content -- confirmed by a real `wc -l`/`md5sum` mismatch against the
 container's own copy immediately after. Fixed by re-running `device_commit_files` with
 `force: true` and re-verifying `wc -l`/`md5sum` match on-device afterward (all subsequent
-file commits this session were verified the same way before being trusted). STANDING
+file commits in that development pass were verified the same way before being trusted). STANDING
 TAKEAWAY (reconfirmed): never trust a `device_commit_files` "written" response alone --
 always verify real on-device content (line count + md5sum, not just existence) immediately
 after, every time, not only when something looks wrong.
@@ -1335,7 +1341,7 @@ best descriptions of all the five BPs separately and what they mean for the busi
 they were deployed for production." None of this is a request for new data: it is a request
 for a materially better *presentation* of data that was already fully computed and already
 cited verbatim in `bp6_platform_source_data.json` and each BP's own MODEL_CARD.md/RULE_CARD.md.
-The discipline this session held to: every pixel of new UI had to be backed by a real number
+The discipline in that development pass held to: every pixel of new UI had to be backed by a real number
 or a real sourced sentence already on file -- expanding the *presentation* surface (CSS/JS/
 narrative prose) is not the same thing as expanding the *evidence* surface, and the latter was
 never touched.
@@ -1377,7 +1383,7 @@ point, BP2's class-count imbalance, BP3's bootstrap-CI tightening, BP4's precisi
 trade-off, BP5's feature-redundancy audit) -- each citing that BP's own already-sourced
 numbers, none invented for the occasion.
 
-**Real tooling pitfall caught a fourth time this session (same Lesson #40/#41/#42-class
+**Real tooling pitfall caught a fourth time in that development pass (same Lesson #40/#41/#42-class
 bug, now confirmed as a *recurring* characteristic of `device_commit_files` rather than a
 one-off):** the first `device_commit_files` call for the upgraded `report_builder.py`
 reported `"written"` successfully, but an immediate on-device `wc -l`/`md5sum` showed the
@@ -1476,7 +1482,7 @@ on-device re-run of Notebook 4; and content-`grep`/python-docx extraction confir
 regulatory citation, SHAP feature name, and BP4/BP5 named engineered feature appears verbatim
 in the real generated HTML, Word, and PLATFORM_CARD.md (not only in the source).
 
-**Real tooling pitfall caught a fifth time this session (same `device_commit_files`-class
+**Real tooling pitfall caught a fifth time in that development pass (same `device_commit_files`-class
 bug):** the first commit of the upgraded `report_builder.py` again reported `"written"`
 successfully while leaving the PRIOR version's exact line count and md5 on-device; a second
 `force: true` commit followed by a short pause produced the correct content. By now this is a
@@ -1541,12 +1547,12 @@ the local smoke-test copy). All platform dollar/volume totals remained unchanged
 re-run, confirming this round of changes touched only presentation, never the underlying
 real figures.
 
-**Real tooling pitfall caught a sixth time this session:** the first `device_commit_files`
+**Real tooling pitfall caught a sixth time in that development pass:** the first `device_commit_files`
 call for this round's `report_builder.py` again reported `"written"` while leaving the PRIOR
 version's exact content on-device; the second `force: true` commit (now standard practice,
 applied without waiting to discover the problem first) produced the correct real content on
 the first re-check. Treating every single commit of this file as needing two attempts plus
-verification, rather than hoping each one lands first try, is now this session's default
+verification, rather than hoping each one lands first try, is now that development pass's default
 working assumption for the rest of this project.
 
 
@@ -1593,18 +1599,18 @@ gap (requirements.txt missing nbformat/nbconvert/ipykernel, needed for its
 the Dockerfile's gap comment to a dated RESOLVED note; re-verified BP6's own build context was
 already correct (not a bug there).
 
-Real environment-boundary finding, disclosed rather than silently worked around: this session's
+Real environment-boundary finding, disclosed rather than silently worked around: that development pass's
 `device_bash` sandbox (a separate, restricted Linux VM from whatever environment actually runs
 the user's Jupyter kernel) has neither `xgboost` nor `sklearn` installed, and `pip install`
 inside it failed with a real "No space left on device" (its own `/sessions` mount was at 99%,
 148M free, at the time). This means every deployable scoring service in this platform --
 including the already-hardened BP1-BP4 ones, confirmed by testing BP1's here too -- can only be
-`py_compile`-verified and pytest-verified against a synthetic stub from this sandbox; actually
+`py_compile`-verified and pytest-verified against a synthetic stub from that sandbox; actually
 importing one of these modules against its real pickled champion model has never been possible
 from here, and was never silently assumed to have been done. The real, bit-identical proof that
 each service's `score_transaction` logic is correct comes entirely from Notebook 3's own
 in-kernel FastAPI self-test, run by the user in their own real environment (which does have
-xgboost/sklearn) -- not from anything this sandbox can independently confirm end-to-end.
+xgboost/sklearn) -- not from anything that sandbox can independently confirm end-to-end.
 
 ================================================================================
 Lesson #49 (2026-10-02): GitHub-readiness final sweep + closing BP6's missing
@@ -1663,7 +1669,7 @@ repeated-label bug fails this test, not just a future screenshot complaint.
 
 Platform-wide test count: 33 -> 39, all passing. Committed to the new local
 git repo as a second commit, after the initial-commit baseline. Per the
-project's own standing "code should give the outputs, not Claude" rule: this
+project's own standing "code should give the outputs, not the development assistant" rule: this
 entire pass only wrote/tested code and ran `git`/`pytest`/`bandit` -- it never
 executed any BP's real notebook or generated a real deliverable report.
 
@@ -1678,7 +1684,7 @@ ran every tool this repo's own CI/pre-commit config already calls for real,
 for the first time, against the actual codebase:
 
 1. `black --check src/ tests/` -- FAILED, 15 files needed reformatting. Never
-   run before this review (pre-commit isn't even installed in this sandbox;
+   run before this review (pre-commit isn't even installed in that sandbox;
    ci.yml's lint job would have failed on the very first push).
 2. `isort --check-only` -- FAILED, 2 files had incorrectly-ordered imports.
 3. `flake8 src/ tests/` -- FAILED catastrophically: flake8's hardcoded default
@@ -1710,7 +1716,7 @@ for the first time, against the actual codebase:
    exists but was never updated is a worse signal than not having one.
 
 Fixes applied (all code/doc/config only -- no notebook executed, no report
-regenerated, per the project's standing "code gives the outputs, not Claude"
+regenerated, per the project's standing "code gives the outputs, not the development assistant"
 rule):
 - Ran black + isort for real; verified 0 regressions via py_compile (all of
   src/+tests/+scripts/) and the full pytest suite (39/39, unchanged) before
@@ -1842,7 +1848,7 @@ ERROR FIXING... FINISH ALL THE HARDENING CHALLENGES"). Closed every item:
   "model_registry" key for the 4 model-backed services; not wired into BP3
   (rule-based, no trained model, consistent with its own existing docs).
 
-- Docker: `docker build` itself remains un-runnable in this sandbox (confirmed
+- Docker: `docker build` itself remains un-runnable in that sandbox (confirmed
   `docker` is not on PATH) -- carried forward as a disclosed limitation, not
   silently skipped. But writing scripts/check_docker_copy_paths.py (a real
   static verifier of every Dockerfile's COPY source paths, to close the gap

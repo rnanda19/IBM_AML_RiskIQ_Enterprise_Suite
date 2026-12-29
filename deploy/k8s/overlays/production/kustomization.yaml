@@ -1,0 +1,30 @@
+# Production overlay: released images, more replicas, keys from a Secret.
+# The release workflow also publishes this overlay pinned to the image digests (aml-riskiq-k8s.yaml on each release).
+#   kubectl create namespace aml-riskiq
+#   kubectl create secret generic aml-riskiq-api-keys -n aml-riskiq \
+#     --from-literal=BP1_API_KEYS=gateway=service:<secret> ... --from-literal=CASE_MANAGEMENT_API_KEYS=analyst:<secret>,...
+#   kubectl apply -k deploy/k8s/overlays/production
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+replicas:
+  - name: bp1-scoring
+    count: 3
+  - name: bp4-scoring
+    count: 3
+  - name: bp5-scoring
+    count: 3
+images:
+  - name: ghcr.io/rnanda19/aml-riskiq-case-management
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp1-scoring
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp2-scoring
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp3-scoring
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp4-scoring
+    newTag: 1.2.0
+  - name: ghcr.io/rnanda19/aml-riskiq-bp5-scoring
+    newTag: 1.2.0

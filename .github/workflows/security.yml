@@ -1,0 +1,135 @@
+name: Security
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 3 * * 1"   # weekly, Monday 03:23 UTC: new advisories appear without code changes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Python dependency audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit
+      - name: Audit every requirements file (platform, service images, developer tools, operations)
+        # Accepted, no fixed release yet - reviewed 2026-12-29, see SECURITY.md "Accepted advisories":
+        #   CVE-2026-92786 lightgbm: only exploitable through a crafted model file; LightGBM is a screened challenger
+        #                  in the notebooks only - it is not in any service image and loads no outside model file.
+        #   CVE-2026-137940 pillow (indirect, via matplotlib / reporting): ImageMath is never called; no service reads images.
+        env:
+          ACCEPTED: --ignore-vuln CVE-2026-92786 --ignore-vuln CVE-2026-137940
+        run: |
+          for f in requirements.txt requirements-service.txt requirements-dev.txt requirements-ops.txt; do
+            echo "::group::$f"; pip-audit --progress-spinner off $ACCEPTED -r "$f"; echo "::endgroup::"
+          done
+
+  trivy:
+    name: Trivy (vulnerabilities, secrets, misconfiguration)
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (pinned by commit)
+        with:
+          scan-type: fs
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: sarif
+          output: trivy.sarif
+          skip-dirs: data,linkedin
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
+
+  sbom:
+    name: Software bill of materials (CycloneDX)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          artifact-name: sbom-repository.cdx.json
+
+  dast:
+    name: Attack scan of a running service (OWASP ZAP, ${{ matrix.service }})
+    # ZAP reads the OpenAPI description, then actively attacks every endpoint with the API key attached.
+    # The job fails on any High-risk finding; the full report is kept as an artifact.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {service: bp1, dir: bp1_transaction_monitoring_detection, port: 8000, keys: "dast=service:dast-key"}
+          - {service: case, dir: case_management, port: 8005, keys: "admin:dast-key"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: src/docker/${{ matrix.dir }}/Dockerfile
+          tags: aml-${{ matrix.service }}:dast
+          load: true
+          cache-from: type=gha,scope=aml-${{ matrix.service }}
+      - name: Start the service
+        run: |
+          docker run -d --name svc -p ${{ matrix.port }}:${{ matrix.port }} --read-only --tmpfs /tmp \
+            -e AML_RISKIQ_API_KEYS="${{ matrix.keys }}" -e AML_RISKIQ_SCORE_RATE_LIMIT=1000000/minute \
+            -e AML_RISKIQ_CASE_RATE_LIMIT=1000000/minute aml-${{ matrix.service }}:dast
+          for i in $(seq 1 45); do curl -fs http://127.0.0.1:${{ matrix.port }}/ready && exit 0; sleep 2; done; docker logs svc; exit 1
+      - name: ZAP API scan
+        run: |
+          mkdir -p zap && chmod 777 zap
+          curl -fs http://127.0.0.1:${{ matrix.port }}/openapi.json > zap/openapi.json
+          cp .zap/rules.tsv zap/rules.tsv
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
+            zaproxy/zap-stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O http://127.0.0.1:${{ matrix.port }} -c rules.tsv -I \
+            -J zap-report.json -r zap-report.html \
+            -z "-config replacer.full_list(0).description=apikey -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=X-API-Key -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=dast-key"
+      - name: Fail on High-risk findings
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          r = json.load(open("zap/zap-report.json"))
+          alerts = [a for s in r.get("site", []) for a in s.get("alerts", [])]
+          for a in sorted(alerts, key=lambda a: -int(a["riskcode"])):
+              print(f'risk {a["riskcode"]} ({a["riskdesc"]}): {a["name"]} - {a.get("count", "?")} instance(s)')
+          high = [a for a in alerts if int(a["riskcode"]) >= 3]
+          print(f"{len(alerts)} alert types, {len(high)} High")
+          sys.exit(1 if high else 0)
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-report-${{ matrix.service }}
+          path: zap/zap-report.*
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure

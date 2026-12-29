@@ -1,0 +1,107 @@
+# Case Management Service: RBAC-protected alert/case API on a single-writer SQLite store.
+# One replica by design (SQLite has exactly one writer) with a persistent volume; Recreate, not RollingUpdate,
+# so two pods never open the same database file.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: case-management-data
+  namespace: aml-riskiq
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: case-management
+  namespace: aml-riskiq
+  labels:
+    app.kubernetes.io/name: case-management
+    app.kubernetes.io/part-of: aml-riskiq
+    app.kubernetes.io/component: case-management
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: case-management
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: case-management
+        app.kubernetes.io/part-of: aml-riskiq
+        app.kubernetes.io/component: case-management
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8005"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: case-management
+          image: ghcr.io/rnanda19/aml-riskiq-case-management:1.2.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8005}
+          env:
+            - name: AML_RISKIQ_API_KEYS  # role-carrying keys: "analyst:...,investigator:...,compliance_officer:...,admin:..."
+              valueFrom:
+                secretKeyRef: {name: aml-riskiq-api-keys, key: CASE_MANAGEMENT_API_KEYS}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}  # 503 until the fingerprint-verified artifact is loaded
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            failureThreshold: 30
+            periodSeconds: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: data, mountPath: /app/data/case_management}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - name: data
+          persistentVolumeClaim: {claimName: case-management-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: case-management
+  namespace: aml-riskiq
+  labels:
+    app.kubernetes.io/name: case-management
+spec:
+  selector:
+    app.kubernetes.io/name: case-management
+  ports:
+    - {name: http, port: 8005, targetPort: http}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: case-management
+  namespace: aml-riskiq
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: case-management

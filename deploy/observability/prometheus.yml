@@ -1,0 +1,25 @@
+# Prometheus for the AML RiskIQ stack (docker compose). In Kubernetes the same jobs are discovered from the
+# prometheus.io/* pod annotations (deploy/k8s/base).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+scrape_configs:
+  - job_name: aml-scoring
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - bp1-transaction-monitoring:8000
+          - bp2-typology-detection:8001
+          - bp5-correspondent-banking-crossborder:8002
+          - bp3-network-graph-intelligence:8003
+          - bp4-structuring-smurfing:8004
+  - job_name: aml-case-management
+    metrics_path: /metrics
+    static_configs:
+      - targets: [case-management:8005]
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+rule_files:
+  - /etc/prometheus/alerts.yml

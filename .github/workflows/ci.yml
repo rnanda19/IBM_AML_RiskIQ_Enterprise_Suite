@@ -1,73 +1,314 @@
 name: CI
-
-# Lint, type-check and run the real pytest suite across both supported Python versions. Security
-# scanning (bandit) lives in code-quality.yml, and the live-reports Pages deployment lives in its
-# own pages.yml -- kept separate so each workflow has one job and a failure in one never masks or
-# blocks the other. Every step below is genuinely enforcing (no `|| true` fallbacks): a real lint,
-# type, or test failure fails this workflow, which is the point of having it.
-
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CODE: src tests scripts agents mlops orchestration docs/architecture/build_architecture.py
+
 jobs:
-  lint-and-typecheck:
-    name: Lint & Type Check
+  quality:
+    name: Lint, type-check and bandit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
-          cache: "pip"
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: black --check $CODE
+      - run: isort --check-only $CODE
+      - run: flake8 $CODE
+      - run: mypy src
+      - run: bandit -q -r src agents mlops orchestration -x src/docker -ll
 
-      - name: Install lint/type tooling
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install flake8 black isort mypy pydantic
-
-      - name: flake8
-        run: python -m flake8 src/ tests/
-
-      - name: black --check
-        run: python -m black --check src/ tests/
-
-      - name: isort --check-only
-        run: python -m isort --check-only src/ tests/
-
-      - name: mypy
-        run: python -m mypy src/
-
-  test-matrix:
-    name: Pytest (Py ${{ matrix.python-version }})
-    needs: lint-and-typecheck
+  tests:
+    name: Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11"]
+        python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-          cache: "pip"
+          cache: pip
+      - run: pip install -r requirements.txt -e .
+      # the integration suite scores the REAL committed champion artifacts (SHA-256 verified) and reads the
+      # notebooks' saved validation reports
+      - run: pytest --junitxml=pytest-report.xml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pytest-report-${{ matrix.python-version }}
+          path: pytest-report.xml
 
-      - name: Install dependencies
+  operations:
+    name: MLflow registration, Prefect plan and MCP tools
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-ops.txt pytest nbformat
+      - run: pytest tests/unit/test_platform_ops.py -q
+      - name: Register every champion in a throwaway MLflow registry (alias must follow the verdict)
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-          python -m pip install -e .
+          python mlops/register_model.py --tracking-uri "sqlite:///$RUNNER_TEMP/mlflow.db" | tee register.log
+          test "$(grep -c '@champion\|@conditional' register.log)" = 5
+      - run: python orchestration/pipeline_flow.py --plan
 
-      - name: pytest
-        run: python -m pytest tests/ -v
+  notebooks:
+    name: Notebook syntax and Docker COPY paths
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install nbformat
+      - run: python scripts/check_notebook_syntax.py
+      - run: python scripts/check_docker_copy_paths.py
+
+  site:
+    name: Website and README are current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python scripts/build_site.py --check
+      - run: python scripts/build_site.py --deploy _site
+
+  infrastructure:
+    name: Compose, Kubernetes and observability validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: docker compose config (full stack and per-service files)
+        run: |
+          docker compose config -q
+          docker compose --profile batch config -q
+          for f in src/docker/*/docker-compose.yml; do docker compose -f "$f" config -q; done
+      - name: Install kustomize and kubeconform
+        run: |
+          curl -fsSL https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.6.0/kustomize_v5.6.0_linux_amd64.tar.gz | tar -xz
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz | tar -xz
+      - name: Validate Kubernetes manifests (base, staging and production)
+        # schemas come from raw.githubusercontent.com, which throttles shared runners: cache them and retry
+        run: |
+          mkdir -p .kubeconform-cache
+          for k in deploy/k8s/base deploy/k8s/overlays/staging deploy/k8s/overlays/production; do
+            ./kustomize build "$k" > rendered.yaml
+            for attempt in 1 2 3 4; do
+              if ./kubeconform -strict -summary -kubernetes-version 1.31.0 -cache .kubeconform-cache rendered.yaml; then
+                break
+              fi
+              if [ "$attempt" = 4 ]; then exit 1; fi
+              echo "schema download failed - retry $attempt in $((attempt * 15)) s"; sleep $((attempt * 15))
+            done
+          done
+      - name: Validate the Kyverno image-signature policy (CRD schema)
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./kubeconform -strict -summary -schema-location default \
+              -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+              deploy/k8s/policies/; then exit 0; fi
+            sleep $((attempt * 15))
+          done
+          exit 1
+      - name: Grafana dashboard, Prometheus config, alert rules (with unit tests) and Alertmanager config are valid
+        run: |
+          python3 -c "import json; d=json.load(open('deploy/observability/grafana/dashboards/aml_riskiq.json')); assert d['panels']"
+          P=prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+          docker run --rm -v "$PWD/deploy/observability:/etc/prometheus:ro" --entrypoint promtool $P \
+            check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/deploy/observability:/etc/prometheus:ro" -w /etc/prometheus --entrypoint promtool $P \
+            test rules alerts_test.yml
+          docker run --rm -v "$PWD/deploy/observability/alertmanager:/cfg:ro" --entrypoint amtool \
+            prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba \
+            check-config /cfg/alertmanager.yml
+
+  containers:
+    name: Container ${{ matrix.service }} (fail-closed, smoke, load test)
+    # build each image exactly as released, prove it refuses to start without keys, run it read-only as uid 10001,
+    # wait for /ready (fingerprint-verified artifact loaded), smoke-test it, then load-test it against the 50 ms p95
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {service: bp1, dir: bp1_transaction_monitoring_detection, port: 8000, rate: 100}
+          - {service: bp2, dir: bp2_typology_redflag_detection, port: 8001, rate: 50}
+          - {service: bp5, dir: bp5_correspondent_banking_crossborder_risk, port: 8002, rate: 100}
+          - {service: bp3, dir: bp3_network_graph_intelligence, port: 8003, rate: 200}
+          - {service: bp4, dir: bp4_structuring_smurfing_detection, port: 8004, rate: 100}
+          - {service: case, dir: case_management, port: 8005, rate: 0}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: src/docker/${{ matrix.dir }}/Dockerfile
+          tags: aml-${{ matrix.service }}:ci
+          load: true
+          cache-from: type=gha,scope=aml-${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=aml-${{ matrix.service }}
+      - name: Refuses to start without API keys (fail-closed default)
+        run: |
+          if timeout 60 docker run --rm aml-${{ matrix.service }}:ci; then
+            echo "::error::started without API-key configuration"; exit 1
+          fi
+          echo "refused to start without API keys, as designed"
+      - name: Start read-only as uid 10001 (rate limit raised for the load test)
+        env:
+          KEYS: ${{ matrix.service == 'case' && 'admin:ci-key' || 'ci=service:ci-key' }}
+        run: |
+          docker run -d --name svc -p ${{ matrix.port }}:${{ matrix.port }} --read-only --tmpfs /tmp \
+            --security-opt no-new-privileges:true \
+            -e AML_RISKIQ_API_KEYS="$KEYS" -e AML_RISKIQ_SCORE_RATE_LIMIT=1000000/minute aml-${{ matrix.service }}:ci
+          test "$(docker exec svc id -u):$(docker exec svc id -g)" = "10001:10001"
+          for i in $(seq 1 45); do
+            if curl -fs http://127.0.0.1:${{ matrix.port }}/ready; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs svc
+          exit 1
+      - name: Smoke test
+        run: python3 scripts/smoke_test.py --service ${{ matrix.service }} --url http://127.0.0.1:${{ matrix.port }} --key ci-key
+      - name: Load test - ${{ matrix.rate }} requests/s for 60 s, p95 under 50 ms, under 1% errors (k6)
+        if: matrix.rate > 0
+        run: |
+          set -o pipefail
+          docker run --rm -i --network host -e BASE_URL=http://127.0.0.1:${{ matrix.port }} -e API_KEY=ci-key \
+            -e RATE=${{ matrix.rate }} -e SERVICE=${{ matrix.service }} \
+            grafana/k6:1.8.3@sha256:2cd9cd09e4119340a122aaf06f30cf3009c19db23b87954909fba0d3eda58e08 \
+            run --quiet - < loadtest/score_load.js | tee loadtest-summary.json
+      - name: Load-test results in the job summary
+        if: always() && matrix.rate > 0
+        run: |
+          {
+            echo "### ${{ matrix.service }} load test - ${{ matrix.rate }} requests/s for 60 s, one container, one worker"
+            echo '```json'; cat loadtest-summary.json 2>/dev/null || echo "{}"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.rate > 0
+        with:
+          name: loadtest-summary-${{ matrix.service }}
+          path: loadtest-summary.json
+      - name: Container log (JSON lines)
+        if: always()
+        run: docker logs svc 2>&1 | tail -n 20
+
+  case-rbac:
+    name: Case management RBAC against the running container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and start
+        run: |
+          docker build -f src/docker/case_management/Dockerfile -t case-management .
+          docker run -d --name cm --read-only --tmpfs /tmp -e AML_RISKIQ_API_KEYS=admin:ci-test-key -p 8005:8005 case-management
+          for i in $(seq 1 30); do curl -fs http://localhost:8005/ready && exit 0; sleep 2; done
+          docker logs cm; exit 1
+      - name: Exercise the RBAC matrix
+        run: |
+          set -euo pipefail
+          KEY="ci-test-key"; BASE="http://localhost:8005"
+          ALERT_ID=$(curl -sf -X POST "$BASE/alerts" -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
+            -d '{"entity_ref":"ci-acct-1","business_problem":"BP1","detection_source":"xgboost_champion","risk_score":0.9,"selected_threshold":0.5,"model_name":"xgboost_v1"}' \
+            | python3 -c "import sys, json; print(json.load(sys.stdin)['alert_id'])")
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/alerts/$ALERT_ID/notes" \
+            -H "Content-Type: application/json" -d '{"text":"should be rejected"}')
+          [ "$STATUS" = "401" ] || { echo "::error::expected 401 for an unauthenticated write, got $STATUS"; exit 1; }
+          echo "unauthenticated write correctly refused (401)"
+      - if: always()
+        run: docker rm -f cm || true
+
+  integrated-workflow:
+    name: Scoring-to-alert round trip (compose, live containers)
+    # builds case-management + bp3 from the root docker-compose.yml and proves: a real flagged account produces a
+    # real alert with provenance, an identical resubmission is deduplicated, a non-flagged account produces none
+    runs-on: ubuntu-latest
+    env:
+      CASE_SERVICE_CLIENT_KEY: ci-integrated-case-client-key
+      BP3_API_KEYS: ci-integrated-bp3-key
+      FLAGGED_ACCOUNT_KEY: "020|800104D70"
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build case-management bp3-network-graph-intelligence
+      - run: docker compose up -d --wait --wait-timeout 180 case-management bp3-network-graph-intelligence
+      - name: Flagged account -> alert with provenance
+        id: score
+        run: |
+          set -euo pipefail
+          RESPONSE=$(curl -sf -X POST http://localhost:8003/score -H "X-API-Key: $BP3_API_KEYS" \
+            -H "Content-Type: application/json" -d "{\"account_key\": \"$FLAGGED_ACCOUNT_KEY\"}")
+          echo "$RESPONSE"
+          ALERT_ID=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['alert']['alert_id'])" "$RESPONSE")
+          ALERT_JSON=$(curl -sf "http://localhost:8005/alerts/$ALERT_ID" -H "X-API-Key: $CASE_SERVICE_CLIENT_KEY")
+          python3 -c "
+          import json, sys
+          a = json.loads(sys.argv[1])
+          assert a['business_problem'] == 'BP3' and a['entity_ref'] == sys.argv[2], a
+          assert a['model_name'] and a['generation_source'] == 'automated_scoring' and a['risk_score'] == 1.0, a
+          print('alert preserves BP3 scoring provenance')
+          " "$ALERT_JSON" "$FLAGGED_ACCOUNT_KEY"
+      - name: Identical resubmission is deduplicated
+        run: |
+          set -euo pipefail
+          count() { curl -sf -G "http://localhost:8005/alerts" --data-urlencode "entity_ref=$FLAGGED_ACCOUNT_KEY" \
+            -H "X-API-Key: $CASE_SERVICE_CLIENT_KEY" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))"; }
+          BEFORE=$(count)
+          curl -sf -X POST http://localhost:8003/score -H "X-API-Key: $BP3_API_KEYS" -H "Content-Type: application/json" \
+            -d "{\"account_key\": \"$FLAGGED_ACCOUNT_KEY\"}" > /dev/null
+          AFTER=$(count)
+          [ "$BEFORE" = "$AFTER" ] || { echo "::error::duplicate alert ($BEFORE -> $AFTER)"; exit 1; }
+      - name: Non-flagged account produces no alert
+        run: |
+          set -euo pipefail
+          RESPONSE=$(curl -sf -X POST http://localhost:8003/score -H "X-API-Key: $BP3_API_KEYS" \
+            -H "Content-Type: application/json" -d '{"account_key": "03196|800107150"}')
+          python3 -c "import json,sys; assert not json.loads(sys.argv[1]).get('alert'), sys.argv[1]" "$RESPONSE"
+      - if: always()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
+
+  bp6-batch:
+    name: BP6 rollup batch job (read-only container)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f src/docker/bp6_enterprise_compliance_monitoring/Dockerfile -t bp6-rollup .
+      - name: Execute the rollup against the committed BP1-BP5 results
+        run: |
+          chmod -R a+rwX reports
+          docker run --rm --read-only --tmpfs /tmp \
+            --tmpfs /app/src/docker/bp6_enterprise_compliance_monitoring:mode=1777 \
+            -v "$GITHUB_WORKSPACE/reports:/app/reports" -v "$GITHUB_WORKSPACE/models:/app/models:ro" bp6-rollup
+      - name: Verify the generated rollup package
+        run: |
+          set -euo pipefail
+          package="reports/bp6_enterprise_compliance_monitoring/executive_package"
+          for artifact in BP6_Platform_Rollup_Report.docx BP6_Platform_Rollup_Workbook.xlsx \
+                          BP6_Platform_Rollup_Dashboard.html BP6_Platform_Rollup_Deck.pptx; do
+            test -s "$package/$artifact"
+          done
+          test -s reports/bp6_enterprise_compliance_monitoring/PLATFORM_CARD.md

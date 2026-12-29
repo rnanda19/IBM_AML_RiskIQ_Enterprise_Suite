@@ -37,7 +37,7 @@ DOCKER_DIR = PROJECT_ROOT / "src" / "docker"
 # Captures only the SOURCE path (the first whitespace-separated token) -- the destination
 # path lives inside the image, not on this disk, so it is never checked against the real
 # filesystem.
-_COPY_RE = re.compile(r"^\s*COPY\s+(\S+)", re.MULTILINE)
+_COPY_RE = re.compile(r"^\s*COPY\s+((?:[^\n]*\\\n)*[^\n]*)", re.MULTILINE)
 
 # Destinations that are never real source paths (a multi-stage --from=... reference) -- none
 # of this project's Dockerfiles currently use multi-stage builds, but this guard keeps the
@@ -67,10 +67,16 @@ def check_dockerfile(dockerfile: Path) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     pending: list[str] = []
     text = dockerfile.read_text(encoding="utf-8")
+    sources: list[str] = []
     for match in _COPY_RE.finditer(text):
-        src = match.group(1)
-        if src.startswith(_SKIP_PREFIXES):
+        # v1.2.0: COPY may carry flags (--chown=10001:10001) and several sources before the one
+        # destination -- every token except flags and the last one is a real source path.
+        tokens = [t for t in match.group(1).replace("\\\n", " ").split() if t != "\\"]
+        if any(t.startswith(_SKIP_PREFIXES) for t in tokens):
             continue
+        tokens = [t for t in tokens if not t.startswith("--")]
+        sources.extend(tokens[:-1])
+    for src in sources:
         resolved = (PROJECT_ROOT / src).resolve()
         if resolved.exists():
             continue

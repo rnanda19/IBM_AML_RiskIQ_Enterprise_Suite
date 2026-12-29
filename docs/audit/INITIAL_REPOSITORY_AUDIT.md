@@ -64,7 +64,7 @@ than assumed either way.
 ## Standing constraint this audit surfaces for Phases 2-9
 
 This project has an existing, explicit standing rule (documented in `ROADMAP.md`, `LESSONS_LEARNED_APPLIED.md`,
-and reaffirmed repeatedly across this session's history): **I do not execute the real notebook/data
+and reaffirmed repeatedly across that development pass's history): **I do not execute the real notebook/data
 pipeline.** I write and verify code, fix bugs, write tests against fixtures, and audit/document -- I do
 not run `02_feature_engineering_modeling` or `03_statistical_validation_deployment` against the real
 31M-row LI-Medium dataset myself, because that is exactly the kind of "silently worked around" execution

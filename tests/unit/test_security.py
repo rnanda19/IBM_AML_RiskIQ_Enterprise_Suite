@@ -656,8 +656,6 @@ def test_audit_log_defaults_request_id_when_not_supplied(security_module):
             path="/x",
             status_code=200,
             latency_ms=1.0,
-            client_ip="1.2.3.4",
-            caller_id="anonymous",
         )
     finally:
         logger.removeHandler(handler)
@@ -708,7 +706,9 @@ def test_wire_readiness_endpoint_returns_503_when_check_fn_raises(security_modul
     resp = client.get("/ready")
     assert resp.status_code == 503
     assert resp.json()["status"] == "not_ready"
-    assert "db connection refused" in resp.json()["checks"]["_error"]
+    # v1.2.0: the exception text (which can contain paths or hostnames) is never returned
+    assert "db connection refused" not in resp.text
+    assert resp.json()["checks"] == {"readiness_check_completed": False}
 
 
 def test_wire_readiness_endpoint_returns_503_when_no_checks_at_all(security_module):

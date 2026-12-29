@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: aml-riskiq
+resources:
+  - namespace.yaml
+  - networkpolicy.yaml
+  - case-management.yaml
+  - bp1-scoring.yaml
+  - bp2-scoring.yaml
+  - bp3-scoring.yaml
+  - bp4-scoring.yaml
+  - bp5-scoring.yaml
+  - ingress.yaml

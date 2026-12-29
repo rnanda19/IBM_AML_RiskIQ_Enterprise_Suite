@@ -77,17 +77,20 @@ from __future__ import annotations
 import json
 import math
 import os
-import pickle
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
+import numpy as np
 import pandas as pd
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 
 try:
     from serving._security import (
         harden_app,
+        record_custom_metric,
+        record_model_status,
         require_api_key,
         score_rate_limit,
         wire_metrics_endpoint,
@@ -96,6 +99,8 @@ try:
 except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
     from src.aml_riskiq.serving._security import (
         harden_app,
+        record_custom_metric,
+        record_model_status,
         require_api_key,
         score_rate_limit,
         wire_metrics_endpoint,
@@ -111,6 +116,10 @@ try:
     from serving._request_validation import FiniteFloatFieldsModel
 except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
     from src.aml_riskiq.serving._request_validation import FiniteFloatFieldsModel
+try:
+    from serving._integrity import load_verified_pickle, public_reason
+except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
+    from src.aml_riskiq.serving._integrity import load_verified_pickle, public_reason
 
 
 # ----------------------------------------------------------------------------------------
@@ -120,6 +129,9 @@ except ImportError:  # pragma: no cover -- exercised under Docker's import conte
 # directory.
 # ----------------------------------------------------------------------------------------
 def _locate_project_root() -> Path:
+    _override = os.environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _override and Path(_override).is_dir():
+        return Path(_override)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():
@@ -157,18 +169,6 @@ CHAMPION_MODEL_PATH = Path(os.environ.get("BP2_CHAMPION_MODEL_PATH", str(_defaul
 LABEL_ENCODER_PATH = Path(os.environ.get("BP2_LABEL_ENCODER_PATH", str(_default_encoder_path)))
 REPORT_PATH = REPORTS_DIR / f"bp2_notebook3_validation_report_{VARIANT_TAG}.json"
 
-if not CHAMPION_MODEL_PATH.exists():
-    raise FileNotFoundError(
-        f"{CHAMPION_MODEL_PATH} does not exist. This service loads Notebook 3's real saved "
-        f"champion model -- run 03_statistical_validation_deployment_SINGLE_CELL.py with "
-        f"DATASET_VARIANT = '{DATASET_VARIANT}' first (it is what actually creates this file)."
-    )
-if not LABEL_ENCODER_PATH.exists():
-    raise FileNotFoundError(
-        f"{LABEL_ENCODER_PATH} does not exist. This service loads Notebook 3's real saved "
-        f"label encoder (to map the model's numeric class output back to real typology name "
-        f"strings) -- run Notebook 3 for '{DATASET_VARIANT}' first."
-    )
 if not REPORT_PATH.exists():
     raise FileNotFoundError(
         f"{REPORT_PATH} does not exist. This service reads Notebook 3's real saved validation "
@@ -176,15 +176,27 @@ if not REPORT_PATH.exists():
         f"rf_impute_value -- run Notebook 3 for '{DATASET_VARIANT}' first."
     )
 
-with open(CHAMPION_MODEL_PATH, "rb") as _model_f:
-    champion_model = pickle.load(
-        _model_f
-    )  # nosec B301 -- loads this project's own real trained artifact from a path resolved via PROJECT_ROOT/env var, never untrusted external input  # noqa: E501
-
-with open(LABEL_ENCODER_PATH, "rb") as _encoder_f:
-    label_encoder = pickle.load(
-        _encoder_f
-    )  # nosec B301 -- loads this project's own real label encoder artifact, same trust boundary as the champion model above  # noqa: E501
+# Fingerprint-verified load (v1.2.0): both pickles are opened only if their bytes match the
+# committed SHA-256 sidecars. A missing, swapped or corrupted file leaves the service up but
+# DEGRADED -- /ready and /score answer 503 with a short public reason.
+champion_model: Any = None
+label_encoder: Any = None
+MODEL_LOAD_ERROR: str | None = None
+try:
+    champion_model = load_verified_pickle(CHAMPION_MODEL_PATH, os.environ.get("BP2_CHAMPION_MODEL_SHA256"))
+    label_encoder = load_verified_pickle(LABEL_ENCODER_PATH, os.environ.get("BP2_LABEL_ENCODER_SHA256"))
+except Exception as _exc:  # noqa: BLE001 -- startup must report, not crash silently
+    champion_model, label_encoder = None, None
+    MODEL_LOAD_ERROR = public_reason(_exc)
+    print(
+        f"[bp2_scoring_service] MODEL NOT LOADED: {MODEL_LOAD_ERROR} ({type(_exc).__name__})", file=sys.stderr
+    )
+_MODEL_INTEGRITY_FAILED = MODEL_LOAD_ERROR is not None and "fingerprint mismatch" in MODEL_LOAD_ERROR
+# Prediction-time parallelism only (does not change any prediction): a RandomForest saved with
+# n_jobs=-1 spawns a thread pool for every single-row request, which costs ~4x the latency of the
+# trees themselves. One worker per container scales out with replicas instead.
+if champion_model is not None and hasattr(champion_model, "n_jobs"):
+    champion_model.n_jobs = 1
 
 with open(REPORT_PATH, encoding="utf-8") as _report_f:
     _report = json.load(_report_f)
@@ -280,6 +292,44 @@ TxnFeatures = create_model(
 # own documented limitation for dynamic create_model() usage, not a real type error.
 
 
+def _tree_average_proba(row: pd.DataFrame) -> np.ndarray:
+    """RandomForest probability as sklearn computes it (mean of every tree's predict_proba on the float32
+    feature matrix), without sklearn's per-call input validation and joblib dispatch, which cost ~6x the
+    trees themselves for one row. Used only after _FAST_PATH_EXACT proved it bit-identical at startup."""
+    cols = list(getattr(champion_model, "feature_names_in_", FEATURE_COLS))
+    X = row[cols].to_numpy(dtype=np.float32)
+    total = np.zeros((X.shape[0], champion_model.n_classes_), dtype=np.float64)
+    for tree in champion_model.estimators_:
+        total += tree.predict_proba(X, check_input=False)
+    return total / len(champion_model.estimators_)
+
+
+def _fast_path_is_exact() -> bool:
+    """Startup self-check on synthetic rows: the fast path is enabled only if it reproduces
+    champion_model.predict_proba exactly (max |diff| == 0.0); otherwise the stock call is used."""
+    if (
+        champion_model is None
+        or not hasattr(champion_model, "estimators_")
+        or not hasattr(champion_model, "n_classes_")
+    ):
+        return False
+    try:
+        rng = np.random.default_rng(42)
+        probe = pd.DataFrame(rng.normal(size=(16, len(FEATURE_COLS))), columns=FEATURE_COLS)
+        return bool(np.array_equal(_tree_average_proba(probe), champion_model.predict_proba(probe)))
+    except Exception:  # noqa: BLE001 -- any doubt means: use the stock sklearn call
+        return False
+
+
+_FAST_PATH_EXACT = _fast_path_is_exact()
+
+
+def _predict_proba(row: pd.DataFrame) -> np.ndarray:
+    if _FAST_PATH_EXACT:
+        return _tree_average_proba(row)
+    return champion_model.predict_proba(row)
+
+
 def score_transaction(record: dict) -> dict:
     """The exact same scoring code path Notebook 3's FastAPI self-test already verified
     bit-identical to direct batch `predict_proba` calls (max|diff|~0.0 on a real 2,000-row
@@ -294,13 +344,15 @@ def score_transaction(record: dict) -> dict:
     champion needs it (RandomForest, no native NaN support); boosted-tree champions accept
     a real NaN directly, exactly as Notebook 3's own score_transaction does.
     """
+    if champion_model is None:
+        raise HTTPException(status_code=503, detail=f"Model not loaded: {MODEL_LOAD_ERROR}")
     rec = dict(record)
     if rec.get(_NAN_PRONE_COL) is None:
         rec[_NAN_PRONE_COL] = math.nan
     row = pd.DataFrame([{c: rec[c] for c in FEATURE_COLS}])
     if CHAMPION_NEEDS_RF_IMPUTE:
         row[_NAN_PRONE_COL] = row[_NAN_PRONE_COL].fillna(RF_IMPUTE_VALUE)
-    proba = champion_model.predict_proba(row)[0]
+    proba = _predict_proba(row)[0]
     pred_idx = int(proba.argmax())
     predicted_typology = str(label_encoder.inverse_transform([pred_idx])[0])
     return {
@@ -315,6 +367,9 @@ def score_transaction(record: dict) -> dict:
 app = FastAPI(title=f"BP2 Typology & Red-Flag Pattern Scoring Service ({DATASET_VARIANT})")
 _limiter = harden_app(app, "bp2_scoring_service")
 wire_metrics_endpoint(app)
+record_model_status(
+    "bp2_scoring_service", loaded=champion_model is not None, integrity_failure=_MODEL_INTEGRITY_FAILED
+)
 
 
 def _readiness_checks() -> dict[str, bool]:
@@ -322,17 +377,20 @@ def _readiness_checks() -> dict[str, bool]:
     docstring for why this is distinct from /health in this architecture."""
     return {
         "champion_model_loaded": champion_model is not None,
+        "model_fingerprint_verified": MODEL_LOAD_ERROR is None,
         "feature_cols_loaded": len(FEATURE_COLS) > 0,
     }
 
 
-wire_readiness_endpoint(app, _readiness_checks)
+wire_readiness_endpoint(app, _readiness_checks, lambda: MODEL_LOAD_ERROR)
 
 
 @app.get("/health")
 def health() -> dict:
     return {
-        "status": "ok",
+        "status": "ok" if champion_model is not None else "degraded",
+        "model_loaded": champion_model is not None,
+        "model_load_error": MODEL_LOAD_ERROR,
         "dataset_variant": DATASET_VARIANT,
         "champion_name": CHAMPION_NAME,
         "class_names": CLASS_NAMES,
@@ -347,6 +405,9 @@ def health() -> dict:
 def score_endpoint(request: Request, txn: TxnFeatures, _caller: str = Depends(require_api_key)) -> dict:
     payload = txn.model_dump()
     result = score_transaction(payload)
+    record_custom_metric(
+        SERVICE_NAME, "typology_predictions_total", labels={"typology": result["predicted_typology"]}
+    )
     # Scoring-to-alert integration (requirement 1): see BP2_ALERT_CONFIDENCE_BASELINE's own
     # module-level comment for why BP2 uses confidence-vs-chance-baseline rather than a saved
     # decision threshold, and why this is a routing decision, not a new ML signal. Only
@@ -370,3 +431,32 @@ def score_endpoint(request: Request, txn: TxnFeatures, _caller: str = Depends(re
     if alert_result is not None:
         result["alert"] = alert_result
     return result
+
+
+SERVICE_NAME = "bp2_scoring_service"
+MAX_BATCH = int(os.environ.get("AML_RISKIQ_MAX_BATCH", "1000"))
+TxnFeaturesBatch = create_model("TxnFeaturesBatch", items=(list[TxnFeatures], ...))  # type: ignore[call-overload]
+
+
+@app.post("/score/batch")
+@_limiter.limit(score_rate_limit())
+def score_batch_endpoint(
+    request: Request, batch: TxnFeaturesBatch, _caller: str = Depends(require_api_key)  # type: ignore[valid-type]
+) -> dict:
+    """Bulk scoring for back-testing and file-based reviews: the same per-record code path as
+    /score, at most AML_RISKIQ_MAX_BATCH records (413 above that, 422 for an empty batch).
+    Deliberately does NOT dispatch case-management alerts -- alerting stays on the real-time
+    /score route, so a bulk re-score can never flood the investigator queue."""
+    items = batch.items  # type: ignore[attr-defined]
+    if not items:
+        raise HTTPException(status_code=422, detail="batch must contain at least one record")
+    if len(items) > MAX_BATCH:
+        raise HTTPException(status_code=413, detail=f"batch larger than {MAX_BATCH} records")
+    results = []
+    for item in items:
+        result = score_transaction(item.model_dump())
+        record_custom_metric(
+            SERVICE_NAME, "typology_predictions_total", labels={"typology": result["predicted_typology"]}
+        )
+        results.append(result)
+    return {"count": len(results), "results": results}

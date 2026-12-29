@@ -33,6 +33,10 @@ from pathlib import Path
 
 
 def _locate_project_root():
+    # 0. Explicit override for any machine or CI: AML_RISKIQ_SUITE_ROOT (same variable as utils/project_root.py).
+    _env_root = __import__("os").environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _env_root and (Path(_env_root) / "PROJECT_STRUCTURE_LOCKED.md").exists():
+        return Path(_env_root)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():
@@ -155,10 +159,10 @@ li_counts = account_txn_frequency(li_small, "LI-Small (real, this run)")
 # **Real pre-build feasibility finding (evidence for this policy, same discipline as Lesson #21/#26):** the
 # naive, "looks vectorized" approach for a real trailing-time-window feature --
 # `df.set_index('Timestamp').groupby('account_key')['amt'].rolling('24h').agg(['count','sum'])` -- was tested
-# by Claude at a representative LI-Medium scale (31M synthetic rows, 2M synthetic accounts, matched order of
+# during development at a representative LI-Medium scale (31M synthetic rows, 2M synthetic accounts, matched order of
 # magnitude to this project's own real LI-Medium file) and DID NOT FINISH within 120 real seconds (timed out).
-# Tested in Claude's own cloud container (not the resource-constrained on-device sandbox -- same honest
-# disclosure as Lesson #26) because this project's on-device Claude sandbox does not have RAM headroom to
+# Tested in the cloud container (not the resource-constrained on-device sandbox -- same honest
+# disclosure as Lesson #26) because this project's on-device development sandbox does not have RAM headroom to
 # represent the real 31M-row/2M-account target scale.
 #
 # **Fix, also real-tested (same container, same synthetic scale):** a fully vectorized global

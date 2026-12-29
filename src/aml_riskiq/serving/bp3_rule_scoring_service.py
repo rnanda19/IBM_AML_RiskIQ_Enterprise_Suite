@@ -58,16 +58,18 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-import pandas as pd
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 
 try:
     from serving._security import (
         harden_app,
+        record_decision,
+        record_model_status,
         require_api_key,
         score_rate_limit,
         wire_metrics_endpoint,
@@ -76,6 +78,8 @@ try:
 except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
     from src.aml_riskiq.serving._security import (
         harden_app,
+        record_decision,
+        record_model_status,
         require_api_key,
         score_rate_limit,
         wire_metrics_endpoint,
@@ -85,7 +89,12 @@ try:
     from serving._alert_dispatch import maybe_generate_and_dispatch_alert
 except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
     from src.aml_riskiq.serving._alert_dispatch import maybe_generate_and_dispatch_alert
-from pydantic import BaseModel
+from pydantic import BaseModel, create_model
+
+try:
+    from serving._integrity import load_verified_json, load_verified_parquet, public_reason
+except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
+    from src.aml_riskiq.serving._integrity import load_verified_json, load_verified_parquet, public_reason
 
 
 # ----------------------------------------------------------------------------------------
@@ -95,6 +104,9 @@ from pydantic import BaseModel
 # directory.
 # ----------------------------------------------------------------------------------------
 def _locate_project_root() -> Path:
+    _override = os.environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _override and Path(_override).is_dir():
+        return Path(_override)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():
@@ -135,22 +147,6 @@ LOOKUP_PATH = Path(os.environ.get("BP3_LOOKUP_PATH", str(_default_lookup_path)))
 
 REPORT_PATH = REPORTS_DIR / f"bp3_notebook3_validation_report_{VARIANT_TAG}.json"
 
-if not CHAMPION_RULE_PATH.exists():
-    raise FileNotFoundError(
-        f"{CHAMPION_RULE_PATH} does not exist. This service loads Notebook 3's real saved "
-        f"champion RULE artifact (never a .pkl model -- BP3 has no trained model) -- run "
-        f"03_statistical_validation_deployment_SINGLE_CELL.py with DATASET_VARIANT = "
-        f"'{DATASET_VARIANT}' first (it is what actually creates this file)."
-    )
-if not LOOKUP_PATH.exists():
-    raise FileNotFoundError(
-        f"{LOOKUP_PATH} does not exist. This service loads the real per-account "
-        f"near_train_flagged lookup table that Notebook 3's 2026-10-02 hardening addition "
-        f"persists (the real, already-computed 2-hop-BFS membership set, written to disk) -- "
-        f"re-run 03_statistical_validation_deployment_SINGLE_CELL.py with DATASET_VARIANT = "
-        f"'{DATASET_VARIANT}' once AFTER that patch to actually create this file. Until that "
-        f"real re-run happens, this service cannot start -- it never fabricates a lookup table."
-    )
 if not REPORT_PATH.exists():
     raise FileNotFoundError(
         f"{REPORT_PATH} does not exist. This service reads Notebook 3's real saved validation "
@@ -158,8 +154,20 @@ if not REPORT_PATH.exists():
         f"Notebook 3 for '{DATASET_VARIANT}' first."
     )
 
-with open(CHAMPION_RULE_PATH, encoding="utf-8") as _f:
-    _rule = json.load(_f)
+# Fingerprint-verified load (v1.2.0): the rule JSON and the lookup Parquet are read only if
+# their bytes match the committed SHA-256 sidecars. Any failure leaves the service up but
+# DEGRADED (/ready and /score answer 503 with a short public reason).
+MODEL_LOAD_ERROR: str | None = None
+_MODEL_INTEGRITY_FAILED = False
+_rule: dict = {}
+try:
+    _rule = load_verified_json(CHAMPION_RULE_PATH, os.environ.get("BP3_CHAMPION_RULE_SHA256"))
+except Exception as _exc:  # noqa: BLE001 -- startup must report, not crash silently
+    MODEL_LOAD_ERROR = public_reason(_exc)
+    print(
+        f"[bp3_rule_scoring_service] RULE NOT LOADED: {MODEL_LOAD_ERROR} ({type(_exc).__name__})",
+        file=sys.stderr,
+    )
 
 with open(REPORT_PATH, encoding="utf-8") as _f:
     _report = json.load(_f)
@@ -167,10 +175,10 @@ with open(REPORT_PATH, encoding="utf-8") as _f:
 # Real, saved values -- never re-typed by hand (Lesson #2's standing rule: any value a
 # deployable service relies on comes from the notebook's own saved artifact, never a
 # hand-typed re-derivation that could drift from what was actually validated).
-CHAMPION_SIGNAL: str = _rule["champion_signal"]
-CHAMPION_COLUMN: str = _rule["champion_column"]
-IS_THRESHOLD_SIGNAL: bool = _rule["is_threshold_signal"]
-THRESHOLD = _rule["threshold"]
+CHAMPION_SIGNAL: str = _rule.get("champion_signal", "")
+CHAMPION_COLUMN: str = _rule.get("champion_column", "")
+IS_THRESHOLD_SIGNAL: bool = bool(_rule.get("is_threshold_signal", False))
+THRESHOLD = _rule.get("threshold")
 
 REAL_LIFT_RATIO: float = _report["test_metrics"]["lift_ratio"]
 REAL_BOOTSTRAP_CI95_LOW: Optional[float] = _report.get("bootstrap", {}).get("ci95_low")
@@ -196,22 +204,34 @@ if IS_THRESHOLD_SIGNAL:
 # result, persisted by the 2026-10-02 hardening addition. Loaded once at import time and
 # indexed by the real node_key (Bank|Account composite string, identical format to every
 # other real key in this BP).
-_lookup_df = pd.read_parquet(LOOKUP_PATH)
-if "node_key" not in _lookup_df.columns or "near_train_flagged" not in _lookup_df.columns:
-    raise ValueError(
-        f"{LOOKUP_PATH} is missing the expected real columns ('node_key', "
-        f"'near_train_flagged') -- got {list(_lookup_df.columns)!r}. This service never "
-        f"guesses a replacement column name."
-    )
-NEAR_TRAIN_FLAGGED_BY_KEY: dict = (
-    _lookup_df.set_index("node_key")["near_train_flagged"].astype(bool).to_dict()
-)
+NEAR_TRAIN_FLAGGED_BY_KEY: dict | None = None
+if MODEL_LOAD_ERROR is None:
+    try:
+        _lookup_df = load_verified_parquet(LOOKUP_PATH, os.environ.get("BP3_LOOKUP_SHA256"))
+    except Exception as _exc:  # noqa: BLE001 -- startup must report, not crash silently
+        MODEL_LOAD_ERROR = public_reason(_exc)
+        print(
+            f"[bp3_rule_scoring_service] LOOKUP NOT LOADED: {MODEL_LOAD_ERROR} ({type(_exc).__name__})",
+            file=sys.stderr,
+        )
+    else:
+        if "node_key" not in _lookup_df.columns or "near_train_flagged" not in _lookup_df.columns:
+            raise ValueError(
+                f"{LOOKUP_PATH} is missing the expected real columns ('node_key', "
+                f"'near_train_flagged') -- got {list(_lookup_df.columns)!r}. This service never "
+                f"guesses a replacement column name."
+            )
+        NEAR_TRAIN_FLAGGED_BY_KEY = (
+            _lookup_df.set_index("node_key")["near_train_flagged"].astype(bool).to_dict()
+        )
+        del _lookup_df
+_MODEL_INTEGRITY_FAILED = MODEL_LOAD_ERROR is not None and "fingerprint mismatch" in MODEL_LOAD_ERROR
 
 print(
     f"[bp3_rule_scoring_service] Loaded real champion RULE {CHAMPION_SIGNAL!r} for variant "
     f"'{DATASET_VARIANT}' (rule_column={CHAMPION_COLUMN!r}, is_threshold_signal="
     f"{IS_THRESHOLD_SIGNAL}); real lift_ratio={REAL_LIFT_RATIO:.4f}x; "
-    f"{len(NEAR_TRAIN_FLAGGED_BY_KEY):,} real accounts in the near_train_flagged lookup."
+    f"{len(NEAR_TRAIN_FLAGGED_BY_KEY or {}):,} real accounts in the near_train_flagged lookup."
 )
 
 
@@ -241,6 +261,8 @@ def score_account(account_key: str) -> dict:
     3's real LI-Medium graph as of its last run) gets an honest, disclosed "not in graph"
     response -- `near_train_flagged` is never fabricated as True or False for an unknown
     account."""
+    if NEAR_TRAIN_FLAGGED_BY_KEY is None:
+        raise HTTPException(status_code=503, detail=f"Rule not loaded: {MODEL_LOAD_ERROR}")
     if account_key not in NEAR_TRAIN_FLAGGED_BY_KEY:
         return {
             "account_key": account_key,
@@ -266,6 +288,11 @@ def score_account(account_key: str) -> dict:
 app = FastAPI(title=f"BP3 Network-Signal Rule Scoring Service ({DATASET_VARIANT})")
 _limiter = harden_app(app, "bp3_rule_scoring_service")
 wire_metrics_endpoint(app)
+record_model_status(
+    "bp3_rule_scoring_service",
+    loaded=NEAR_TRAIN_FLAGGED_BY_KEY is not None,
+    integrity_failure=_MODEL_INTEGRITY_FAILED,
+)
 
 
 def _readiness_checks() -> dict[str, bool]:
@@ -275,23 +302,26 @@ def _readiness_checks() -> dict[str, bool]:
     champion rule signal resolved"."""
     return {
         "near_train_flagged_lookup_loaded": isinstance(NEAR_TRAIN_FLAGGED_BY_KEY, dict),
+        "rule_fingerprint_verified": MODEL_LOAD_ERROR is None,
         "champion_signal_resolved": bool(CHAMPION_SIGNAL),
     }
 
 
-wire_readiness_endpoint(app, _readiness_checks)
+wire_readiness_endpoint(app, _readiness_checks, lambda: MODEL_LOAD_ERROR)
 
 
 @app.get("/health")
 def health() -> dict:
     return {
-        "status": "ok",
+        "status": "ok" if NEAR_TRAIN_FLAGGED_BY_KEY is not None else "degraded",
+        "model_loaded": NEAR_TRAIN_FLAGGED_BY_KEY is not None,
+        "model_load_error": MODEL_LOAD_ERROR,
         "dataset_variant": DATASET_VARIANT,
         "champion_signal": CHAMPION_SIGNAL,
         "is_threshold_signal": IS_THRESHOLD_SIGNAL,
         "real_lift_ratio": REAL_LIFT_RATIO,
         "real_lift_ratio_ci95": [REAL_BOOTSTRAP_CI95_LOW, REAL_BOOTSTRAP_CI95_HIGH],
-        "accounts_in_lookup": len(NEAR_TRAIN_FLAGGED_BY_KEY),
+        "accounts_in_lookup": len(NEAR_TRAIN_FLAGGED_BY_KEY or {}),
         "no_trained_model_note": (
             "BP3 has no trained ML model -- this is a RULE artifact (set-membership test), "
             "never a probability or threshold score."
@@ -310,6 +340,8 @@ def score_endpoint(request: Request, acct: AccountKey, _caller: str = Depends(re
     # None, the "account_not_in_graph_as_of_last_run" status) is never alert-worthy -- it is
     # honestly unknown, never treated as a negative result.
     near_train_flagged = result.get("near_train_flagged")
+    if near_train_flagged is not None:
+        record_decision("bp3_rule_scoring_service", bool(near_train_flagged))
     alert_result = maybe_generate_and_dispatch_alert(
         service_name="bp3_rule_scoring_service",
         business_problem="BP3",
@@ -326,3 +358,31 @@ def score_endpoint(request: Request, acct: AccountKey, _caller: str = Depends(re
     if alert_result is not None:
         result["alert"] = alert_result
     return result
+
+
+SERVICE_NAME = "bp3_rule_scoring_service"
+MAX_BATCH = int(os.environ.get("AML_RISKIQ_MAX_BATCH", "1000"))
+AccountKeyBatch = create_model("AccountKeyBatch", items=(list[AccountKey], ...))  # type: ignore[call-overload]
+
+
+@app.post("/score/batch")
+@_limiter.limit(score_rate_limit())
+def score_batch_endpoint(
+    request: Request, batch: AccountKeyBatch, _caller: str = Depends(require_api_key)  # type: ignore[valid-type]
+) -> dict:
+    """Bulk scoring for back-testing and file-based reviews: the same per-record code path as
+    /score, at most AML_RISKIQ_MAX_BATCH records (413 above that, 422 for an empty batch).
+    Deliberately does NOT dispatch case-management alerts -- alerting stays on the real-time
+    /score route, so a bulk re-score can never flood the investigator queue."""
+    items = batch.items  # type: ignore[attr-defined]
+    if not items:
+        raise HTTPException(status_code=422, detail="batch must contain at least one record")
+    if len(items) > MAX_BATCH:
+        raise HTTPException(status_code=413, detail=f"batch larger than {MAX_BATCH} records")
+    results = []
+    for item in items:
+        result = score_account(item.account_key)
+        if result.get("near_train_flagged") is not None:
+            record_decision(SERVICE_NAME, bool(result["near_train_flagged"]))
+        results.append(result)
+    return {"count": len(results), "results": results}

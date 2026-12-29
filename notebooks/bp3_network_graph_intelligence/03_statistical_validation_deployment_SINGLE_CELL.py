@@ -5,7 +5,7 @@
 # Purpose (per the locked master-execution-plan, Section 4 + Section 3's per-BP validation-tier table):
 # re-run BP3's real structural-signal pipeline -- IDENTICAL graph-construction/degree/PageRank/proximity
 # logic to Notebook 2 -- against BP3's locked mandatory realism-validation tier: LI-Medium (31,251,484 real
-# transaction rows, confirmed this session by a real `wc -l` on the user's own device). Re-confirms Notebook
+# transaction rows, confirmed in that development pass by a real `wc -l` on the user's own device). Re-confirms Notebook
 # 2's real HI-Small Stage A champion signal at real scale, adds a real bootstrap 95% confidence interval on
 # the champion's network-lift ratio, the two-gate verdict, and the deployable FastAPI scoring service.
 #
@@ -20,7 +20,7 @@
 # problem again, this notebook was engineered and REAL-TESTED before being written:
 #   1. Degree: vectorized pandas groupby (identical method to Notebook 2 -- already proven real-cheap).
 #   2. PageRank: a hand-rolled sparse-matrix power-iteration (scipy.sparse + numpy, fully vectorized, no
-#      `networkx.DiGraph` object ever constructed for the full graph) -- verified CORRECT by Claude against
+#      `networkx.DiGraph` object ever constructed for the full graph) -- verified CORRECT during development against
 #      `networkx.pagerank()`'s own reference output on a real local synthetic graph (400 nodes, 2000 edges):
 #      max absolute difference 1.45e-06, identical top-5 ranking. This exact verification is reproduced
 #      below as this notebook's own real, live correctness self-test (Section 3) -- not just asserted from
@@ -36,16 +36,16 @@
 #      two small directed merges (frontier-as-src, frontier-as-dst) instead. Full write-up: Lesson #26 in
 #      `LESSONS_LEARNED_APPLIED.md`.
 #   4. Honest disclosure on WHERE this was tested: NOT a live run against the real LI-Medium file on the
-#      user's own device. The on-device sandbox this platform's own Claude session uses for file operations
+#      user's own device. The on-device sandbox the development environment uses for file operations
 #      has only ~4GB total RAM -- materially less than this platform's real 8-core/16-thread/32GB target
 #      machine -- so a timing/memory number measured there would not be representative (and risks a
 #      misleading OOM that says nothing about the real target machine). Instead, the scaling test above ran
-#      in Claude's own cloud test environment (~7.8GB RAM) against a SYNTHETIC graph matching LI-Medium's
+#      in a separate cloud test environment (~7.8GB RAM) against a SYNTHETIC graph matching LI-Medium's
 #      real confirmed node/edge-count order of magnitude: real measured wall-clock was ~36s (distinct-edge
 #      aggregation) + ~12s (sparse PageRank, matrix build + power iteration) + ~8s (2-hop frontier BFS for
 #      20,000 real seed-equivalent nodes), peak RSS ~4.2GB -- well inside this platform's real 32GB ceiling.
 #      This notebook's OWN `timer`/`timed` instrumentation prints the real, authoritative number for the
-#      user's actual machine when this cell actually runs -- the figures above are Claude's own pre-build
+#      user's actual machine when this cell actually runs -- the figures above are the pre-build
 #      feasibility evidence, not a substitute for that real run, per the same honesty discipline as Lesson
 #      #21's own Louvain finding.
 #   5. `networkx` is still used, deliberately, for the small, bounded, 2,000-node-capped illustrative
@@ -85,6 +85,10 @@ else:
           f"{platform.system()!r}).")
 
 def _locate_project_root():
+    # 0. Explicit override for any machine or CI: AML_RISKIQ_SUITE_ROOT (same variable as utils/project_root.py).
+    _env_root = __import__("os").environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _env_root and (Path(_env_root) / "PROJECT_STRUCTURE_LOCKED.md").exists():
+        return Path(_env_root)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():

@@ -1,0 +1,134 @@
+name: Release
+# Tag v1.2.3 -> six signed service images on GitHub Container Registry (SBOM, SLSA build provenance, Trivy scan,
+# cosign keyless signature verified exactly as the Kubernetes admission policy will), plus a GitHub Release with
+# the staging and production Kubernetes bundles pinned to the image digests.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Image ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - {image: aml-riskiq-bp1-scoring, dir: bp1_transaction_monitoring_detection, title: "BP1 transaction monitoring scoring API"}
+          - {image: aml-riskiq-bp2-scoring, dir: bp2_typology_redflag_detection, title: "BP2 typology scoring API"}
+          - {image: aml-riskiq-bp3-scoring, dir: bp3_network_graph_intelligence, title: "BP3 network-proximity rule API"}
+          - {image: aml-riskiq-bp4-scoring, dir: bp4_structuring_smurfing_detection, title: "BP4 structuring scoring API"}
+          - {image: aml-riskiq-bp5-scoring, dir: bp5_correspondent_banking_crossborder_risk, title: "BP5 cross-border scoring API"}
+          - {image: aml-riskiq-case-management, dir: case_management, title: "AML case management API"}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write        # keyless signing (Sigstore) and provenance attestation
+      attestations: write
+    env:
+      REGISTRY: ghcr.io
+    steps:
+      - uses: actions/checkout@v7
+      - name: Image name (lower case owner)
+        run: echo "IMAGE=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.image }}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+          labels: |
+            org.opencontainers.image.title=${{ matrix.image }}
+            org.opencontainers.image.description=IBM AML RiskIQ - ${{ matrix.title }}
+            org.opencontainers.image.licenses=LicenseRef-All-Rights-Reserved
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: src/docker/${{ matrix.dir }}/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
+      - name: Sign the image (keyless, recorded in the Sigstore transparency log)
+        run: cosign sign --yes "${IMAGE}@${{ steps.build.outputs.digest }}"
+      - name: Verify the signature exactly as the Kubernetes admission policy will
+        run: |
+          cosign verify "${IMAGE}@${{ steps.build.outputs.digest }}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/v" \
+            > /dev/null && echo "signature verified"
+      - name: Scan the pushed image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (pinned by commit)
+        with:
+          image-ref: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Record the digest for the Kubernetes bundles
+        run: |
+          mkdir -p digests
+          echo "${IMAGE}@${{ steps.build.outputs.digest }}" > "digests/${{ matrix.image }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.image }}
+          path: digests/${{ matrix.image }}
+
+  github-release:
+    name: GitHub Release
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: digest-*
+          merge-multiple: true
+          path: digests
+      - name: Kubernetes bundles for this version, pinned to the signed image digests
+        run: |
+          curl -fsSL https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.6.0/kustomize_v5.6.0_linux_amd64.tar.gz | tar -xz
+          for env in staging production; do
+            for f in digests/*; do
+              name=$(basename "$f"); ref=$(cat "$f")
+              (cd deploy/k8s/overlays/$env && ../../../../kustomize edit set image "ghcr.io/rnanda19/${name}=${ref}")
+            done
+          done
+          ./kustomize build deploy/k8s/overlays/production > aml-riskiq-k8s.yaml
+          ./kustomize build deploy/k8s/overlays/staging > aml-riskiq-k8s-staging.yaml
+          for f in digests/*; do grep -q "$(cut -d@ -f2 "$f")" aml-riskiq-k8s.yaml; grep -q "$(cut -d@ -f2 "$f")" aml-riskiq-k8s-staging.yaml; done
+      - uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          generate_release_notes: true
+          files: |
+            aml-riskiq-k8s.yaml
+            aml-riskiq-k8s-staging.yaml
+            sbom.cdx.json

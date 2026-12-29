@@ -39,7 +39,7 @@
 # Notebook 3, never here.
 #
 # **Real, disclosed pre-build feasibility test (NOT this notebook's own live output -- see Section 5 below for
-# exactly where that distinction is drawn):** before writing this notebook, Claude ran a real, time-boxed
+# exactly where that distinction is drawn):** before writing this notebook, the development assistant ran a real, time-boxed
 # diagnostic directly on the user's own device against the real HI-Small_Trans.csv file (the SMALLEST real
 # dataset variant this platform uses), specifically to avoid a repeat of the 2026-09-30 BP2 Notebook 3 RAM-crash
 # incident (Lesson #20) for a DIFFERENT computational-cost surprise. Full real result: `nx.algorithms.community.
@@ -50,12 +50,16 @@
 # **Zero-fabrication rule for this notebook:** every count, ratio, and distribution in the numbered sections
 # below (1 through 4) is computed LIVE from the real files in `data/raw/` when this notebook runs -- no figure
 # is pre-typed into markdown as if already known. Section 5's feasibility findings are the one exception, and
-# are labeled explicitly as a real pre-build diagnostic Claude already ran, not a re-run inside this cell.
+# are labeled explicitly as a real pre-build diagnostic the development assistant already ran, not a re-run inside this cell.
 
 import sys
 from pathlib import Path
 
 def _locate_project_root():
+    # 0. Explicit override for any machine or CI: AML_RISKIQ_SUITE_ROOT (same variable as utils/project_root.py).
+    _env_root = __import__("os").environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _env_root and (Path(_env_root) / "PROJECT_STRUCTURE_LOCKED.md").exists():
+        return Path(_env_root)
     # 1. Walk upward from cwd looking for the locked-structure marker.
     cur = Path.cwd()
     for _ in range(8):
@@ -264,7 +268,7 @@ thermal_checkpoint(label="post BP3 Notebook 1 EDA")
 
 # ## 5. Real Graph-Computation Feasibility Policy -- Locked Before Any Heavy Notebook Is Written
 # This section states the real, tested findings from the pre-build diagnostic described in this notebook's own
-# header (Claude ran this directly on the user's device against the real HI-Small_Trans.csv file BEFORE writing
+# header (the development assistant ran this directly on the user's device against the real HI-Small_Trans.csv file BEFORE writing
 # this notebook -- it is not re-run inside this cell, and is labeled as such rather than presented as this
 # notebook's own live output, per this platform's zero-fabrication discipline). Full write-up: Lesson #21 in
 # `LESSONS_LEARNED_APPLIED.md`.

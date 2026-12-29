@@ -270,7 +270,7 @@
     "pr_auc_rank_invariance_check_delta": 0.02182215122784492,
     "note": "Calibration changes the raw probability's real-world meaning; it does NOT change the champion's RANKING of transactions except where isotonic regression ties several raw scores to the same calibrated value (expected on real, severely-imbalanced data)."
   },
-  "score_baseline_path": "C:\\Users\\rnand\\Documents\\IBM_AML_RiskIQ_Enterprise_Suite\\reports\\bp5_correspondent_banking_crossborder_risk\\bp5_score_baseline_hi_small.json",
+  "score_baseline_path": "<PROJECT_ROOT>\\reports\\bp5_correspondent_banking_crossborder_risk\\bp5_score_baseline_hi_small.json",
   "alert_routing_policy": {
     "method": "percentile (top real decile of flagged test-set alerts by calibrated probability)",
     "tier1_auto_sar_recommend": {

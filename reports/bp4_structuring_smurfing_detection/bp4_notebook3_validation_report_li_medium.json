@@ -150,7 +150,7 @@
     "brier_improvement": 0.06740898109509386,
     "pr_auc_rank_invariance_check_delta": 0.011385195609930066
   },
-  "score_baseline_path": "C:\\Users\\rnand\\Documents\\IBM_AML_RiskIQ_Enterprise_Suite\\reports\\bp4_structuring_smurfing_detection\\bp4_score_baseline_li_medium.json",
+  "score_baseline_path": "<PROJECT_ROOT>\\reports\\bp4_structuring_smurfing_detection\\bp4_score_baseline_li_medium.json",
   "alert_routing_policy": {
     "method": "percentile (top real decile of flagged test-set alerts)",
     "tier1_auto_sar_recommend": {

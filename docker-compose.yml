@@ -1,4 +1,8 @@
-# docker-compose.yml -- repository root
+# docker-compose.yml -- repository root: the full IBM AML RiskIQ stack
+#   docker compose up --build        5 scoring services + case management + Prometheus + Alertmanager + Grafana
+#   docker compose --profile batch run --rm bp6-rollup     re-run the BP6 executive rollup into ./reports
+#   Grafana http://localhost:3000 (admin / $GRAFANA_ADMIN_PASSWORD)   Prometheus :9090   Alertmanager :9093
+#   Third-party images are pinned by digest; every service container runs read-only as uid 10001.
 #
 # Root-level INTEGRATED stack for the "End-to-End AML Workflow Integration" phase
 # (2026-10-12): runs all five scoring services (BP1-BP5) together with the Case
@@ -55,101 +59,130 @@ x-case-dispatch-env: &case-dispatch-env
   AML_RISKIQ_CASE_SERVICE_API_KEY: "${CASE_SERVICE_CLIENT_KEY:-dev-only-case-client-key}"
   AML_RISKIQ_ALERT_OUTBOX_DIR: "/app/data/alert_outbox"
   AML_RISKIQ_REQUIRE_AUTH: "true"
+  AML_RISKIQ_SCORE_RATE_LIMIT: "${AML_RISKIQ_SCORE_RATE_LIMIT:-600/minute}"
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-scoring: &scoring
+  <<: *hardened
+  depends_on:
+    case-management:
+      condition: service_healthy
+  volumes:
+    - alert-outbox:/app/data/alert_outbox
+  deploy:
+    resources:
+      limits: {cpus: "1.0", memory: 1g}
+
+name: aml-riskiq
 
 services:
   case-management:
-    build:
-      context: .
-      dockerfile: src/docker/case_management/Dockerfile
-    ports:
-      - "8005:8005"
+    <<: *hardened
+    build: {context: ., dockerfile: src/docker/case_management/Dockerfile}
+    image: aml-riskiq/case-management:local
+    ports: ["8005:8005"]
     environment:
       AML_RISKIQ_API_KEYS: "analyst:${CASE_SERVICE_CLIENT_KEY:-dev-only-case-client-key},investigator:${CASE_INVESTIGATOR_KEY:-dev-only-investigator-key},compliance_officer:${CASE_COMPLIANCE_KEY:-dev-only-compliance-key},admin:${CASE_ADMIN_KEY:-dev-only-admin-key}"
     volumes:
-      - ./data/case_management:/app/data/case_management
-    restart: unless-stopped
+      - case-data:/app/data/case_management
 
   bp1-transaction-monitoring:
-    build:
-      context: .
-      dockerfile: src/docker/bp1_transaction_monitoring_detection/Dockerfile
-    depends_on:
-      case-management:
-        condition: service_healthy
-    ports:
-      - "8000:8000"
+    <<: *scoring
+    build: {context: ., dockerfile: src/docker/bp1_transaction_monitoring_detection/Dockerfile}
+    image: aml-riskiq/bp1-scoring:local
+    ports: ["8000:8000"]
     environment:
       <<: *case-dispatch-env
       BP1_DATASET_VARIANT: "LI-Medium"
       AML_RISKIQ_API_KEYS: "${BP1_API_KEYS:-dev-only-bp1-key}"
-    volumes:
-      - ./data/alert_outbox:/app/data/alert_outbox
-    restart: unless-stopped
 
   bp2-typology-detection:
-    build:
-      context: .
-      dockerfile: src/docker/bp2_typology_redflag_detection/Dockerfile
-    depends_on:
-      case-management:
-        condition: service_healthy
-    ports:
-      - "8001:8001"
+    <<: *scoring
+    build: {context: ., dockerfile: src/docker/bp2_typology_redflag_detection/Dockerfile}
+    image: aml-riskiq/bp2-scoring:local
+    ports: ["8001:8001"]
     environment:
       <<: *case-dispatch-env
       BP2_DATASET_VARIANT: "LI-Medium"
       AML_RISKIQ_API_KEYS: "${BP2_API_KEYS:-dev-only-bp2-key}"
-    volumes:
-      - ./data/alert_outbox:/app/data/alert_outbox
-    restart: unless-stopped
 
   bp3-network-graph-intelligence:
-    build:
-      context: .
-      dockerfile: src/docker/bp3_network_graph_intelligence/Dockerfile
-    depends_on:
-      case-management:
-        condition: service_healthy
-    ports:
-      - "8003:8003"
+    <<: *scoring
+    build: {context: ., dockerfile: src/docker/bp3_network_graph_intelligence/Dockerfile}
+    image: aml-riskiq/bp3-scoring:local
+    ports: ["8003:8003"]
     environment:
       <<: *case-dispatch-env
       BP3_DATASET_VARIANT: "LI-Medium"
       AML_RISKIQ_API_KEYS: "${BP3_API_KEYS:-dev-only-bp3-key}"
-    volumes:
-      - ./data/alert_outbox:/app/data/alert_outbox
-    restart: unless-stopped
 
   bp4-structuring-smurfing:
-    build:
-      context: .
-      dockerfile: src/docker/bp4_structuring_smurfing_detection/Dockerfile
-    depends_on:
-      case-management:
-        condition: service_healthy
-    ports:
-      - "8004:8004"
+    <<: *scoring
+    build: {context: ., dockerfile: src/docker/bp4_structuring_smurfing_detection/Dockerfile}
+    image: aml-riskiq/bp4-scoring:local
+    ports: ["8004:8004"]
     environment:
       <<: *case-dispatch-env
       BP4_DATASET_VARIANT: "LI-Medium"
       AML_RISKIQ_API_KEYS: "${BP4_API_KEYS:-dev-only-bp4-key}"
-    volumes:
-      - ./data/alert_outbox:/app/data/alert_outbox
-    restart: unless-stopped
 
   bp5-correspondent-banking-crossborder:
-    build:
-      context: .
-      dockerfile: src/docker/bp5_correspondent_banking_crossborder_risk/Dockerfile
-    depends_on:
-      case-management:
-        condition: service_healthy
-    ports:
-      - "8002:8002"
+    <<: *scoring
+    build: {context: ., dockerfile: src/docker/bp5_correspondent_banking_crossborder_risk/Dockerfile}
+    image: aml-riskiq/bp5-scoring:local
+    ports: ["8002:8002"]
     environment:
       <<: *case-dispatch-env
       BP5_DATASET_VARIANT: "LI-Medium"
       AML_RISKIQ_API_KEYS: "${BP5_API_KEYS:-dev-only-bp5-key}"
+
+  bp6-rollup:
+    profiles: [batch]
+    build: {context: ., dockerfile: src/docker/bp6_enterprise_compliance_monitoring/Dockerfile}
+    image: aml-riskiq/bp6-rollup:local
+    read_only: true
+    tmpfs: [/tmp, "/app/src/docker/bp6_enterprise_compliance_monitoring:mode=1777"]
+    security_opt: ["no-new-privileges:true"]
     volumes:
-      - ./data/alert_outbox:/app/data/alert_outbox
+      - ./reports:/app/reports
+      - ./models:/app/models:ro
+    restart: "no"
+
+  prometheus:
+    image: prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
     restart: unless-stopped
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9090:9090"]
+    depends_on: [alertmanager]
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba
+    restart: unless-stopped
+    volumes:
+      - ./deploy/observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      # put the on-call webhook address in this git-ignored folder as a file named webhook-url
+      - ./deploy/observability/alertmanager/secrets:/etc/alertmanager/secrets:ro
+    ports: ["9093:9093"]
+
+  grafana:
+    image: grafana/grafana:12.1.0@sha256:6ac590e7cabc2fbe8d7b8fc1ce9c9f0582177b334e0df9c927ebd9670469440f
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  case-data: {}
+  alert-outbox: {}

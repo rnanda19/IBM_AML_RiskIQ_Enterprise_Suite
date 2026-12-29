@@ -11,4 +11,7 @@ services:
       # Provide AML_RISKIQ_API_KEYS via the deployment environment or secrets manager.
       - AML_RISKIQ_REQUIRE_AUTH=${AML_RISKIQ_REQUIRE_AUTH:-true}
       - AML_RISKIQ_API_KEYS=${AML_RISKIQ_API_KEYS:-}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped

@@ -1,0 +1,6 @@
+# Accepted advisories with no fixed release - reviewed 2026-12-29 (see SECURITY.md). Re-check at every Dependabot run.
+CVE-2026-92786
+CVE-2026-137940
+# KSV-0125 "untrusted registry": the only images are this repository's own signed releases on ghcr.io/rnanda19
+# (cosign + SLSA provenance, enforced by deploy/k8s/policies/verify-aml-riskiq-images.yaml). Reviewed 2026-12-29.
+AVD-KSV-0125

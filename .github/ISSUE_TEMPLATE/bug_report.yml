@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work - a notebook, a scoring service, case management, a report or the pipeline.
+title: "bug: "
+labels: [bug, triage]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [BP1 transaction monitoring, BP2 typology, BP3 graph rule, BP4 structuring, BP5 cross-border, BP6 executive rollup, Case management, Scoring API gateway (auth / rate limit / metrics), Kubernetes / compose, Prometheus / Grafana / Alertmanager, MLflow / Prefect, MCP agent server, Website, CI/CD]
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. docker compose up ...\n2. curl ..."
+    validations: {required: true}
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or error (include the X-Request-ID if you have one)
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v1.2.0 / abc1234
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Data privacy
+      options:
+        - label: This issue contains no transaction data, no API keys and no secrets.
+          required: true

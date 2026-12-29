@@ -27,6 +27,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from aml_riskiq.serving._integrity import write_sidecar
+
 FEATURE_COLS = ["hour", "day_of_week", "amount_paid_received_ratio"]
 NAN_PRONE_COL = "amount_paid_received_ratio"
 CLASS_NAMES = ["CYCLE", "FAN-IN", "FAN-OUT", "GATHER-SCATTER", "RANDOM"]
@@ -76,10 +78,12 @@ def _write_fixture(tmp_path, *, champion_needs_rf_impute, rf_impute_value):
     model_path = models_dir / "bp2_notebook3_champion_li_medium.pkl"
     with open(model_path, "wb") as f:
         pickle.dump(_StubChampion(), f)
+    write_sidecar(model_path)  # synthetic stub, fingerprinted like a released artifact
 
     encoder_path = models_dir / "bp2_notebook3_label_encoder_li_medium.pkl"
     with open(encoder_path, "wb") as f:
         pickle.dump(_StubLabelEncoder(CLASS_NAMES), f)
+    write_sidecar(encoder_path)
 
     report_path = reports_dir / "bp2_notebook3_validation_report_li_medium.json"
     report_path.write_text(

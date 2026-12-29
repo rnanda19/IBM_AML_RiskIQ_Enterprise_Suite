@@ -7,8 +7,8 @@ All 5 scoring services (`src/aml_riskiq/serving/*.py`) read their shared secret 
 `X-API-Key` auth described in `SECURITY.md`) from a plain process environment variable, documented in
 `.env.example`, which ships a clearly-fake placeholder value, never a real secret. There is no central
 secrets store, no rotation, and no audit trail of who or what read a given secret beyond the per-request
-audit log line (which records a key's SHA-256 fingerprint, never the raw key -- see `src/aml_riskiq/serving/
-_security.py`'s `_key_fingerprint`).
+audit log line (which, since v1.2.0, records no key-derived value at all -- see `src/aml_riskiq/serving/
+_security.py`'s `AuditLogMiddleware`).
 
 ## What is NOT a secret in this project
 This platform's underlying dataset (IBM's synthetic AML transaction data -- see `DATA_PRIVACY.md`) contains
@@ -24,8 +24,10 @@ in-process rotation or dual-key grace period implemented. For a Docker deploymen
 container's environment and recreating it (see each `src/docker/*/docker-compose.yml`).
 
 ## If a key leaks
-Remove it from `AML_RISKIQ_API_KEYS` and restart every service that shared it. Because the audit log only
-ever stores a fingerprint, there's no raw value to scrub from existing logs.
+Remove it from `AML_RISKIQ_API_KEYS` and restart every service that shared it. Because the request log
+never stores the key or anything derived from it, there is nothing to scrub from existing logs. For a planned
+rotation without downtime use named keys (`client=role:key`, two entries for one client during the switch) -
+see `docs/RUNBOOK.md`.
 
 ## Secrets-hygiene verification (2026-10-12, Improvement 3 production-readiness pass)
 A real, repo-wide scan was run against every file git tracks -- not assumed clean:
@@ -42,8 +44,8 @@ A real, repo-wide scan was run against every file git tracks -- not assumed clea
   no credential.
 - Confirmed (by reading `src/aml_riskiq/serving/_security.py`'s `audit_log`/`AuditLogMiddleware`
   and every scoring service's own log/print statements) that no code path ever logs a raw
-  `X-API-Key` value -- only its 8-hex-char SHA-256 fingerprint (`_key_fingerprint`), consistent
-  with this file's existing "If a key leaks" section above.
+  `X-API-Key` value. (v1.2.0 went further: the request log no longer carries even the 8-hex-char
+  fingerprint; it survives only as the actor id in the case-management audit trail.)
 No fix was needed; this section records the method and result as the evidence the acceptance
 criteria for Improvement 3 ask for, not a claim that no future secret could ever be
 committed -- `.pre-commit-config.yaml` and CI do not yet run a dedicated secret-scanning hook

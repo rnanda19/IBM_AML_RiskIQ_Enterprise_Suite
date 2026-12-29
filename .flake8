@@ -6,7 +6,7 @@
 # before that review).
 # E203/W503 are black's own documented flake8 false-positives (whitespace before ':' in a
 # slice, line break before a binary operator) -- same exclusion black's own docs recommend.
-max-line-length = 110
+max-line-length = 120
 extend-ignore = E203, W503
 exclude = notebooks/, .ipynb_checkpoints, __pycache__, github_repo/
 
@@ -21,3 +21,6 @@ exclude = notebooks/, .ipynb_checkpoints, __pycache__, github_repo/
 # flow/logic lines -- is still held to the 110-char limit above.
 per-file-ignores =
     src/aml_riskiq/reporting/report_builder.py: E501
+    # page / diagram templates: long HTML, CSS and SVG strings are clearer unwrapped
+    scripts/build_site.py: E501
+    docs/architecture/build_architecture.py: E501
