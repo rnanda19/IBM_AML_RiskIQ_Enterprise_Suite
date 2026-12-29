@@ -109,6 +109,9 @@ def _locate_project_root() -> Path:
     """Identical pattern to every BP1-BP5 scoring service's own copy (Lesson #3's standing
     rule: duplicated deliberately, not shared, so each service's import graph stays simple
     and self-contained -- see e.g. bp1_scoring_service.py's own copy of this function)."""
+    _override = os.environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _override and Path(_override).is_dir():
+        return Path(_override)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():

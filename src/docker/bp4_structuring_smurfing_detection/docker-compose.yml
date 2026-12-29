@@ -7,8 +7,10 @@ services:
       - "8004:8004"
     environment:
       - BP4_DATASET_VARIANT=LI-Medium
-      # Required for scoring containers: image defaults AML_RISKIQ_REQUIRE_AUTH=true.
+      # Scoring containers refuse to start without keys (secure by default).
       # Supply keys through the deployment environment or a secrets manager.
-      - AML_RISKIQ_REQUIRE_AUTH=${AML_RISKIQ_REQUIRE_AUTH:-true}
       - AML_RISKIQ_API_KEYS=${AML_RISKIQ_API_KEYS:-}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped

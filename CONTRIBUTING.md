@@ -1,21 +1,27 @@
 # Contributing
 
-This is an independent portfolio project, built and run by one person -- see the Execution boundary
-section of `README.md` -- it isn't currently seeking external code contributions.
+This is an independent portfolio project built and run by one person; it is not seeking external code
+contributions. Bug reports, factual corrections and broken links are welcome as GitHub issues (use the issue
+forms). Security issues go through private vulnerability reporting - see `SECURITY.md`.
 
-If you spot a real bug, a factual error, or a broken link, please open a GitHub issue describing it. Pull
-requests are welcome for typo fixes and documentation clarity, but any change to notebook logic, model
-code, or reported numbers has to go through this project's own standing rule: the change is proposed, the
-owner runs it for real on their own machine, and the result is recorded in `LESSONS_LEARNED_APPLIED.md` and
-`docs/evidence_ledger/EVIDENCE_LEDGER.md` before it's considered part of this project's real, confirmed
-state -- no reported metric here is ever carried forward from a claim or a prior run without a fresh,
-on-disk artifact backing it (the project's zero-fabrication discipline).
+## Ground rules
+- **Numbers come from saved results.** Any change to notebook logic, a model or a reported number is re-run by
+  the owner on real data; the README, the site (`scripts/build_site.py`) and every report read the saved
+  validation JSON, never a re-typed value. Dollar figures are always labelled ASSUMPTION.
+- **Artifacts are fingerprinted.** A new or re-trained artifact under `models/` is committed together with its
+  `<file>.sha256` sidecar (`sha256sum file > file.sha256`) and its `MODEL_REGISTRY.md` row - the services refuse
+  anything else.
+- **Notebooks are not re-executed in pull requests** unless the change is a real re-run.
 
-## Reporting a bug
-Open a GitHub issue with: what you expected, what happened instead, and which BP (business problem) and
-file it's in. If it's a security issue, see `SECURITY.md` instead of opening a public issue.
+## Before opening a pull request
+```bash
+make dev      # tools + git hooks (black, isort, flake8, gitleaks, site check)
+make check    # lint, mypy, bandit, the full test suite on the real artifacts, notebook syntax, site current
+```
+CI additionally builds every image, checks it refuses to start without keys, smoke-tests it read-only as uid 10001,
+load-tests it with k6 (p95 < 50 ms), validates Compose, Kubernetes, Kyverno, Prometheus rules (with unit tests) and
+Alertmanager, and runs pip-audit, Trivy, ZAP, CodeQL and dependency review.
 
-## Code style
-`black` (line length 110), `isort` (black profile), `flake8`, and `mypy` are all enforced in CI
-(`.github/workflows/ci.yml`) and `pre-commit` (`.pre-commit-config.yaml`). Run `make test-all` locally
-before opening a PR.
+## Style
+`black` (line length 110), `isort` (black profile), `flake8` (max line 120) and `mypy` - all enforced in CI and in
+`pre-commit`.

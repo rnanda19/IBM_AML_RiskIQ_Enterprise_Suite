@@ -2,7 +2,7 @@
 
 Real, verified-where-marked instructions for running this platform's 5 scoring services plus the Case
 Management Service (added 2026-10-12). Anything not marked verified is a documented recommendation, not a
-claim that it has been tested end-to-end in this session.
+claim that it has been tested end-to-end in that development pass.
 
 ## Per-service Docker deployment (same pattern for all 5 services)
 
@@ -10,14 +10,14 @@ claim that it has been tested end-to-end in this session.
 # from the repository root
 docker compose -f src/docker/bp1_transaction_monitoring_detection/docker-compose.yml up --build
 ```
-Ports (all now unique -- the BP2/BP4 8001 collision was fixed this session):
+Ports (all now unique -- the BP2/BP4 8001 collision was fixed in that development pass):
 
 | BP | Port | Status |
 |---|---|---|
 | BP1 | 8000 | Build+run/health wired into CI (`docker-verify.yml`) |
 | BP2 | 8001 | Build+run/health wired into CI; real artifact regenerated 2026-10-12 (DEF-001 resolved, `docs/audit/DEFECT_REGISTER.md`) |
 | BP3 | 8003 | Build+run/health wired into CI; real lookup artifact generated 2026-10-12 (DEF-002 resolved) |
-| BP4 | 8004 | Build+run/health wired into CI; port changed from 8001 this session to resolve a real collision with BP2 |
+| BP4 | 8004 | Build+run/health wired into CI; port changed from 8001 in that development pass to resolve a real collision with BP2 |
 | BP5 | 8002 | Build+run/health wired into CI |
 | BP6 | n/a | One-shot batch job, no exposed port, not a long-running service |
 | Case Management | 8005 | Build+run/health wired into CI (`docker-verify.yml`'s `case-management` job); RBAC-protected -- see `docs/security/RBAC.md` |
@@ -37,7 +37,7 @@ Dockerfiles refuses to start without an API key by default. Running a service di
 
 ```bash
 AML_RISKIQ_API_KEYS=service:a-real-random-key-here       # comma-separated; "role:key" or bare "key"
-AML_RISKIQ_REQUIRE_AUTH=true                              # added this session -- refuses to start open
+AML_RISKIQ_REQUIRE_AUTH=true                              # added in that development pass -- refuses to start open
 AML_RISKIQ_SCORE_RATE_LIMIT=60/minute                     # override the default if needed
 ```
 
@@ -146,7 +146,7 @@ docker logs bp1   # if either curl fails
 
 This mirrors exactly what `.github/workflows/docker-verify.yml` runs for BP1/BP4/BP5.
 
-## Not yet verified in this session
+## Not yet verified in that development pass
 
 The Dockerfile hardening changes made in an earlier session (non-root user, HEALTHCHECK, BP4's port move)
 and the brand-new Case Management Service Dockerfile added 2026-10-12 have **not** been build-tested

@@ -28,7 +28,7 @@
 # RANDOM_SEED=42 (inherited, no modeling happens here so it is not actually exercised).
 #
 # NEW (2026-10-01, corrections review after Notebook 3's crash-hardening pass): the real
-# root cause found this session for this BP's repeated crashes was RAM exhaustion (an
+# root cause found in that development pass for this BP's repeated crashes was RAM exhaustion (an
 # existing-but-unused enforcing RAM gate, assert_ram_safe(), was never actually called) --
 # not OS sleep, which was this notebook's and the user's own earlier working theory. Section
 # 2 below (the only real memory-heavy step in this notebook -- loading each variant's full
@@ -41,6 +41,10 @@ from pathlib import Path
 
 
 def _locate_project_root():
+    # 0. Explicit override for any machine or CI: AML_RISKIQ_SUITE_ROOT (same variable as utils/project_root.py).
+    _env_root = __import__("os").environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _env_root and (Path(_env_root) / "PROJECT_STRUCTURE_LOCKED.md").exists():
+        return Path(_env_root)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():
@@ -134,7 +138,7 @@ for variant_name in VARIANT_REPORT_FILES:
         raise FileNotFoundError(f"{trans_path} does not exist -- cannot recompute the real "
                                  f"naive baseline for {variant_name}.")
     # Real RAM safety gate (2026-10-01 correction, same pattern just added to Notebook 3 after
-    # this session's real finding: RAM exhaustion -- not OS sleep -- was the true cause of
+    # that development pass's real finding: RAM exhaustion -- not OS sleep -- was the true cause of
     # this BP's earlier crashes). This step loads a full raw transaction CSV (LI-Medium's is
     # several million real rows) into memory; the Parquet cache Notebook 3 already built makes
     # the READ fast on a re-run, but the resulting in-memory DataFrame is the same real size

@@ -59,7 +59,7 @@
 # checked locally against synthetic fixtures before shipping, exactly as Notebook 2 was; no
 # synthetic number ever appears in this file's own output or in the JSON/pickle it writes.
 #
-# NEW (2026-10-01, upgraded alongside BP1 Notebook 3 after this session's real root-cause
+# NEW (2026-10-01, upgraded alongside BP1 Notebook 3 after that development pass's real root-cause
 # finding on BP1's own repeated crashes -- RAM exhaustion, not OS sleep): this notebook has
 # the SAME multi-candidate Stage A + 5-fold-CV Stage B shape that crashed BP1 Notebook 3
 # multiple times before it was hardened, so the same proven fixes are applied here
@@ -81,7 +81,7 @@ import platform
 from pathlib import Path
 
 # ============================================================================
-# NEW (2026-10-01, upgraded alongside BP1 Notebook 3 after this session's real crash-root-
+# NEW (2026-10-01, upgraded alongside BP1 Notebook 3 after that development pass's real crash-root-
 # cause finding): Windows sleep-prevention, backup to the OS power setting. Real, disclosed
 # limitation: stops SYSTEM SLEEP only, not a lid-close configured to sleep regardless of
 # running processes -- see BP1 Notebook 3's own header for the full real write-up.
@@ -103,6 +103,10 @@ else:
           f"{platform.system()!r}).")
 
 def _locate_project_root():
+    # 0. Explicit override for any machine or CI: AML_RISKIQ_SUITE_ROOT (same variable as utils/project_root.py).
+    _env_root = __import__("os").environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _env_root and (Path(_env_root) / "PROJECT_STRUCTURE_LOCKED.md").exists():
+        return Path(_env_root)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():
@@ -196,7 +200,7 @@ print(f"pandas {pd.__version__}, numpy {np.__version__}")
 
 # ============================================================================
 # NEW (2026-10-01, upgraded alongside BP1 Notebook 3): real checkpoint/resume infrastructure.
-# Same proven pattern that fixed BP1 Notebook 3's repeated real crashes this session -- save
+# Same proven pattern that fixed BP1 Notebook 3's repeated real crashes in that development pass -- save
 # each expensive Stage A/B step's result to disk the moment it completes; on a re-run after a
 # crash/hang/restart, an existing checkpoint is loaded and that step's real computation is
 # skipped entirely, so a crash never costs more than the one step that was running when it

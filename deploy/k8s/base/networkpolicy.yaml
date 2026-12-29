@@ -1,0 +1,44 @@
+# Default deny; services accept traffic only from the ingress controller and Prometheus, and the case-management
+# service additionally from the scoring services (alert dispatch to /alerts/ingest).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: aml-riskiq
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-and-monitoring
+  namespace: aml-riskiq
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: aml-riskiq
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ingress-nginx}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-scoring-to-case-management
+  namespace: aml-riskiq
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: case-management
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/component: scoring}
+      ports:
+        - {protocol: TCP, port: 8005}

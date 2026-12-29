@@ -14,7 +14,7 @@ python-igraph>=0.11
 
 # Classical ML (BP1, BP2, BP4, BP5 train real models; BP3 is rule-based, no trained
 # model) -- locked 6-BP scope (BP1-BP6), not the retired v1.0 8-BP draft
-scikit-learn>=1.5
+scikit-learn>=1.9.0  # 1.9.0 = the version the committed BP2 RandomForest was trained and pickled with
 xgboost>=2.1
 catboost>=1.2
 lightgbm>=4.5

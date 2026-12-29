@@ -1,0 +1,117 @@
+# promtool test rules alerts_test.yml  - unit tests for the alert rules (run from deploy/observability)
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{job="aml-scoring",instance="bp1:8000"}'
+        values: "0x8"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: aml-scoring, instance: "bp1:8000"}
+            exp_annotations:
+              summary: "bp1:8000 is not answering"
+              description: "Prometheus could not scrape bp1:8000 for 1 minute. Transactions or cases are not being processed."
+  - interval: 15s
+    input_series:
+      - series: 'aml_riskiq_model_loaded{service="bp2_scoring_service",instance="bp2:8001"}'
+        values: "0x8"
+      - series: 'aml_riskiq_model_integrity_failures_total{service="bp2_scoring_service",instance="bp2:8001"}'
+        values: "0 1 1 1 1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ModelNotLoaded
+        exp_alerts:
+          - exp_labels: {severity: critical, service: bp2_scoring_service}
+            exp_annotations:
+              summary: "bp2_scoring_service is running without its model"
+              description: "Scoring answers 503. Check the startup log for 'MODEL NOT LOADED' (docs/RUNBOOK.md)."
+      - eval_time: 2m
+        alertname: ModelIntegrityFailure
+        exp_alerts:
+          - exp_labels: {severity: critical, service: bp2_scoring_service, instance: "bp2:8001"}
+            exp_annotations:
+              summary: "bp2_scoring_service: a model artifact failed its SHA-256 fingerprint check"
+              description: "Treat as a security incident: the deployed artifact is not the released one (docs/RUNBOOK.md)."
+  - interval: 1m
+    input_series:
+      # 2% of requests answer 500 for 10 minutes
+      - series: 'aml_riskiq_requests_total{service="bp4_scoring_service",status="500"}'
+        values: "0+2x10"
+      - series: 'aml_riskiq_requests_total{service="bp4_scoring_service",status="200"}'
+        values: "0+98x10"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ServerErrors
+        exp_alerts:
+          - exp_labels: {severity: critical, service: bp4_scoring_service}
+            exp_annotations:
+              summary: "bp4_scoring_service returns server errors"
+              description: "More than 1% of requests failed with 5xx in the last 5 minutes."
+  - interval: 1m
+    input_series:
+      - series: 'aml_riskiq_requests_total{service="bp4_scoring_service",status="401"}'
+        values: "0+120x10"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UnauthorisedRequestSpike
+        exp_alerts:
+          - exp_labels: {severity: warning, service: bp4_scoring_service}
+            exp_annotations:
+              summary: "bp4_scoring_service: more than 1 rejected request per second"
+              description: "Requests without a valid X-API-Key - a misconfigured client or a probing attempt."
+  - interval: 1m
+    input_series:
+      - series: 'aml_riskiq_rate_limited_total{service="bp1_scoring_service",client="batch-job"}'
+        values: "0+60x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ClientRateLimited
+        exp_alerts:
+          - exp_labels: {severity: warning, service: bp1_scoring_service, client: batch-job}
+            exp_annotations:
+              summary: "Client batch-job is being rate limited by bp1_scoring_service"
+              description: "A client keeps exceeding its per-client limit - a runaway job, a retry storm or abuse."
+  - interval: 1m
+    input_series:
+      # p95 around 75 ms: every request lands in the 0.05-0.1 s bucket
+      - series: 'aml_riskiq_request_duration_seconds_bucket{service="bp5_scoring_service",path="/score",le="0.05"}'
+        values: "0x20"
+      - series: 'aml_riskiq_request_duration_seconds_bucket{service="bp5_scoring_service",path="/score",le="0.1"}'
+        values: "0+100x20"
+      - series: 'aml_riskiq_request_duration_seconds_bucket{service="bp5_scoring_service",path="/score",le="+Inf"}'
+        values: "0+100x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ScoringLatencyAboveSLO
+        exp_alerts:
+          - exp_labels: {severity: warning, service: bp5_scoring_service}
+            exp_annotations:
+              summary: "bp5_scoring_service p95 scoring latency above 50 ms"
+              description: "p95 latency is 97.5ms over the last 5 minutes (objective 50 ms)."
+  - interval: 1m
+    input_series:
+      # BP1 at its validated rate (0.065%): no alert
+      - series: 'aml_riskiq_decisions_total{service="bp1_scoring_service",decision="FLAG"}'
+        values: "0+1x70"
+      - series: 'aml_riskiq_decisions_total{service="bp1_scoring_service",decision="PASS"}'
+        values: "0+1539x70"
+    alert_rule_test:
+      - {eval_time: 65m, alertname: AlertRateDrift, exp_alerts: []}
+  - interval: 1m
+    input_series:
+      # BP4 flagging 2% for an hour (validated 0.182%): drift alert
+      - series: 'aml_riskiq_decisions_total{service="bp4_scoring_service",decision="FLAG"}'
+        values: "0+20x70"
+      - series: 'aml_riskiq_decisions_total{service="bp4_scoring_service",decision="PASS"}'
+        values: "0+980x70"
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: AlertRateDrift
+        exp_alerts:
+          - exp_labels: {severity: warning, service: bp4_scoring_service}
+            exp_annotations:
+              summary: "bp4_scoring_service alert rate 2% - more than 5x its validated rate"
+              description: "Run the drift monitor (src/aml_riskiq/monitoring/drift_monitor.py) before trusting further alerts."

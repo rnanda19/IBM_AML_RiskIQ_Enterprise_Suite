@@ -92,6 +92,9 @@ except ImportError:  # pragma: no cover -- exercised under Docker's import conte
 # resolves correctly whether run locally, from Docker, or from any other real working dir.
 # ----------------------------------------------------------------------------------------
 def _locate_project_root() -> Path:
+    _override = os.environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _override and Path(_override).is_dir():
+        return Path(_override)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():

@@ -1,0 +1,86 @@
+# Alert rules for the AML RiskIQ services (evaluated every 15 s). See docs/RUNBOOK.md for each response.
+# Objectives: every service answering, a fingerprint-verified model loaded, p95 latency under 50 ms, no server
+# errors, and a live alert (FLAG) rate close to the operating point each model was validated at.
+groups:
+  - name: aml-riskiq
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"aml-scoring|aml-case-management"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.instance }} is not answering"
+          description: "Prometheus could not scrape {{ $labels.instance }} for 1 minute. Transactions or cases are not being processed."
+      - alert: ModelNotLoaded
+        # the service is up but refused or could not open its artifact (fingerprint mismatch, missing file)
+        expr: max by (service) (aml_riskiq_model_loaded) == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} is running without its model"
+          description: "Scoring answers 503. Check the startup log for 'MODEL NOT LOADED' (docs/RUNBOOK.md)."
+      - alert: ModelIntegrityFailure
+        expr: increase(aml_riskiq_model_integrity_failures_total[10m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }}: a model artifact failed its SHA-256 fingerprint check"
+          description: "Treat as a security incident: the deployed artifact is not the released one (docs/RUNBOOK.md)."
+      - alert: ScoringLatencyAboveSLO
+        expr: |
+          histogram_quantile(0.95, sum by (service, le) (rate(aml_riskiq_request_duration_seconds_bucket{path=~"/score.*"}[5m]))) > 0.05
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} p95 scoring latency above 50 ms"
+          description: "p95 latency is {{ $value | humanizeDuration }} over the last 5 minutes (objective 50 ms)."
+      - alert: ServerErrors
+        expr: |
+          sum by (service) (rate(aml_riskiq_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum by (service) (rate(aml_riskiq_requests_total[5m])), 1e-9) > 0.01
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }} returns server errors"
+          description: "More than 1% of requests failed with 5xx in the last 5 minutes."
+      - alert: UnauthorisedRequestSpike
+        expr: sum by (service) (rate(aml_riskiq_requests_total{status="401"}[5m])) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }}: more than 1 rejected request per second"
+          description: "Requests without a valid X-API-Key - a misconfigured client or a probing attempt."
+      - alert: ClientRateLimited
+        expr: sum by (service, client) (rate(aml_riskiq_rate_limited_total[5m])) > 0.5
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Client {{ $labels.client }} is being rate limited by {{ $labels.service }}"
+          description: "A client keeps exceeding its per-client limit - a runaway job, a retry storm or abuse."
+      # Alert-rate drift: the validated operating points come from each BP's MODEL_CARD.md (Notebook 3 test
+      # precision/recall applied to the 31,251,483 LI-Medium transactions at the selected threshold):
+      #   BP1 20,284 flagged = 0.065%   BP4 56,736 flagged = 0.182%   BP5 16,656 flagged = 0.053%
+      # Each rule fires when the live FLAG rate runs above 5x the validated rate for 30 minutes (with real traffic).
+      - alert: AlertRateDrift
+        expr: |
+          (
+            sum by (service) (rate(aml_riskiq_decisions_total{service="bp1_scoring_service",decision="FLAG"}[30m]))
+              / clamp_min(sum by (service) (rate(aml_riskiq_decisions_total{service="bp1_scoring_service"}[30m])), 1e-9) > 0.00325
+            and sum by (service) (rate(aml_riskiq_decisions_total{service="bp1_scoring_service"}[30m])) > 0.1
+          )
+          or
+          (
+            sum by (service) (rate(aml_riskiq_decisions_total{service="bp4_scoring_service",decision="FLAG"}[30m]))
+              / clamp_min(sum by (service) (rate(aml_riskiq_decisions_total{service="bp4_scoring_service"}[30m])), 1e-9) > 0.00908
+            and sum by (service) (rate(aml_riskiq_decisions_total{service="bp4_scoring_service"}[30m])) > 0.1
+          )
+          or
+          (
+            sum by (service) (rate(aml_riskiq_decisions_total{service="bp5_scoring_service",decision="FLAG"}[30m]))
+              / clamp_min(sum by (service) (rate(aml_riskiq_decisions_total{service="bp5_scoring_service"}[30m])), 1e-9) > 0.00266
+            and sum by (service) (rate(aml_riskiq_decisions_total{service="bp5_scoring_service"}[30m])) > 0.1
+          )
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }} alert rate {{ $value | humanizePercentage }} - more than 5x its validated rate"
+          description: "Run the drift monitor (src/aml_riskiq/monitoring/drift_monitor.py) before trusting further alerts."

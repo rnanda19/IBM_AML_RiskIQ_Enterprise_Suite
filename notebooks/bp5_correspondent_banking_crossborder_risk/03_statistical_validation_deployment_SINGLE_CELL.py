@@ -81,6 +81,10 @@ else:
 
 
 def _locate_project_root():
+    # 0. Explicit override for any machine or CI: AML_RISKIQ_SUITE_ROOT (same variable as utils/project_root.py).
+    _env_root = __import__("os").environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _env_root and (Path(_env_root) / "PROJECT_STRUCTURE_LOCKED.md").exists():
+        return Path(_env_root)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():

@@ -1,71 +1,47 @@
+# Grouped, monthly updates: one pull request per ecosystem instead of one per package.
+# Security updates still arrive immediately (they ignore the schedule) once Dependabot security updates are on.
+# Major versions are excluded: a new major (pandas 3, polars 2, a new XGBoost) can change model results, so it is
+# planned as a model change with re-validation, not merged as a routine update.
 version: 2
 updates:
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "security"
-    commit-message:
-      prefix: "deps"
-
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "ci"
-    commit-message:
-      prefix: "ci"
-
-  - package-ecosystem: "docker"
-    directory: "/src/docker/bp1_transaction_monitoring_detection"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "docker"]
-    commit-message: { prefix: "docker" }
-
-  - package-ecosystem: "docker"
-    directory: "/src/docker/bp2_typology_redflag_detection"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "docker"]
-    commit-message: { prefix: "docker" }
-
-  - package-ecosystem: "docker"
-    directory: "/src/docker/bp3_network_graph_intelligence"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "docker"]
-    commit-message: { prefix: "docker" }
-
-  - package-ecosystem: "docker"
-    directory: "/src/docker/bp4_structuring_smurfing_detection"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "docker"]
-    commit-message: { prefix: "docker" }
-
-  - package-ecosystem: "docker"
-    directory: "/src/docker/bp5_correspondent_banking_crossborder_risk"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "docker"]
-    commit-message: { prefix: "docker" }
-
-  - package-ecosystem: "docker"
-    directory: "/src/docker/bp6_enterprise_compliance_monitoring"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "docker"]
-    commit-message: { prefix: "docker" }
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    labels: [dependencies]
+    commit-message: {prefix: deps}
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    labels: [dependencies, ci]
+    commit-message: {prefix: ci}
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directories:
+      - /src/docker/bp1_transaction_monitoring_detection
+      - /src/docker/bp2_typology_redflag_detection
+      - /src/docker/bp3_network_graph_intelligence
+      - /src/docker/bp4_structuring_smurfing_detection
+      - /src/docker/bp5_correspondent_banking_crossborder_risk
+      - /src/docker/bp6_enterprise_compliance_monitoring
+      - /src/docker/case_management
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 1
+    labels: [dependencies, docker]
+    commit-message: {prefix: docker}
+    ignore:
+      # python:3.11-slim -> 3.12+ changes the interpreter; the committed model pickles are verified on Python 3.11
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      base-images:
+        patterns: ["*"]

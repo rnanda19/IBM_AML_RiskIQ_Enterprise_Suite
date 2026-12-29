@@ -1,0 +1,118 @@
+# BP2 typology classification (RandomForest champion)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bp2-scoring
+  namespace: aml-riskiq
+  labels:
+    app.kubernetes.io/name: bp2-scoring
+    app.kubernetes.io/part-of: aml-riskiq
+    app.kubernetes.io/component: scoring
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bp2-scoring
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: bp2-scoring
+        app.kubernetes.io/part-of: aml-riskiq
+        app.kubernetes.io/component: scoring
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: bp2-scoring
+          image: ghcr.io/rnanda19/aml-riskiq-bp2-scoring:1.2.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8001}
+          env:
+            - name: AML_RISKIQ_API_KEYS  # named, rotatable keys: "client=role:key,..."
+              valueFrom:
+                secretKeyRef: {name: aml-riskiq-api-keys, key: BP2_API_KEYS}
+            - name: AML_RISKIQ_CASE_SERVICE_URL
+              value: http://case-management:8005
+            - name: AML_RISKIQ_CASE_SERVICE_API_KEY
+              valueFrom:
+                secretKeyRef: {name: aml-riskiq-api-keys, key: CASE_SERVICE_CLIENT_KEY, optional: true}
+            - name: AML_RISKIQ_ALERT_OUTBOX_DIR
+              value: /app/data/alert_outbox
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1536Mi}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}  # 503 until the fingerprint-verified artifact is loaded
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            failureThreshold: 30
+            periodSeconds: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: outbox, mountPath: /app/data/alert_outbox}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: outbox, emptyDir: {}}  # durable delivery: replace with a PVC if the outbox must survive pod loss
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bp2-scoring
+  namespace: aml-riskiq
+  labels:
+    app.kubernetes.io/name: bp2-scoring
+spec:
+  selector:
+    app.kubernetes.io/name: bp2-scoring
+  ports:
+    - {name: http, port: 8001, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bp2-scoring
+  namespace: aml-riskiq
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: bp2-scoring}
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 65}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: bp2-scoring
+  namespace: aml-riskiq
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bp2-scoring

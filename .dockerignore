@@ -1,0 +1,28 @@
+# Build context is the repository root for every image under src/docker/. Keep it small and free of
+# secrets: only src/, models/, reports/, the requirements files and BP6's notebook are needed.
+.git
+.github
+.devcontainer
+**/__pycache__
+**/*.pyc
+**/.ipynb_checkpoints
+.pytest_cache
+.mypy_cache
+.venv
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+data/
+logs/
+_site/
+site/
+docs/
+linkedin/
+tests/
+loadtest/
+deploy/
+notebooks/*
+!notebooks/bp6_enterprise_compliance_monitoring/
+reports/**/*score_baseline*.json

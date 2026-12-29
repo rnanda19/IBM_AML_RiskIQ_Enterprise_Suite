@@ -1,0 +1,9 @@
+# Lint / type-check / security tooling for CI's quality job and `make check` (versions match requirements.txt).
+-r requirements-service.txt
+black==26.10.1
+isort==9.0.2
+flake8==7.4.1
+mypy==2.4.0
+bandit==1.9.4
+pytest==9.1.1
+pre-commit==4.6.2

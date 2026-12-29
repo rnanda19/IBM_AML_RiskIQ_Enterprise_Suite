@@ -54,6 +54,18 @@ def build_registry_entry(
     "model_registry" key. All values are either copied verbatim from the real saved report
     (champion_name, dataset_variant, report_generated_at_utc) or computed fresh from the real
     on-disk model file (sha256, file_mtime_utc, file_name) -- nothing here is guessed."""
+    if not model_path.exists():
+        # The service starts degraded when its artifact is missing (see _integrity.py); /health
+        # then reports the identity it was told to load, with no fabricated hash or size.
+        return {
+            "model_file_name": model_path.name,
+            "model_sha256": None,
+            "model_file_mtime_utc": None,
+            "model_file_size_bytes": None,
+            "champion_name": champion_name,
+            "dataset_variant": dataset_variant,
+            "report_generated_at_utc": report_generated_at_utc,
+        }
     stat = model_path.stat()
     file_mtime_utc = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat()
     return {

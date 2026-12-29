@@ -25,6 +25,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from aml_riskiq.serving._integrity import write_sidecar
+
 # Tiny synthetic (Bank|Account)-format keys -- same real composite-key string format
 # Notebook 3's own `node_key` uses, never a real account from the real dataset.
 FLAGGED_KEY = "070|10042B660"
@@ -59,6 +61,7 @@ def stub_service(tmp_path, monkeypatch):
 
     rule_path = models_dir / "bp3_notebook3_champion_rule_li_medium.json"
     rule_path.write_text(json.dumps(SYNTHETIC_RULE))
+    write_sidecar(rule_path)  # synthetic rule, fingerprinted like a released artifact
 
     lookup_path = models_dir / "bp3_notebook3_near_train_flagged_lookup_li_medium.parquet"
     lookup_df = pd.DataFrame(
@@ -68,6 +71,7 @@ def stub_service(tmp_path, monkeypatch):
         }
     )
     lookup_df.to_parquet(lookup_path, index=False)
+    write_sidecar(lookup_path)
     # UNKNOWN_KEY is deliberately NOT written to the lookup table -- it must come back as
     # the honest "account_not_in_graph_as_of_last_run" response, never a fabricated flag.
 

@@ -1,0 +1,21 @@
+name: Feature request
+description: Propose a new capability, typology, report, data source or integration.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Business problem
+      description: Who needs it (investigators, compliance, model validation, engineering) and why?
+    validations: {required: true}
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations: {required: true}
+  - type: textarea
+    id: success
+    attributes:
+      label: How will we know it works?
+      description: A measurable acceptance criterion.

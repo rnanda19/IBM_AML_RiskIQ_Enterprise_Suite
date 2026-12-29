@@ -26,7 +26,10 @@ What this module provides, and the honest limits of each:
      is standard practice -- `/health` here returns no transaction data, only service metadata
      that was already public in this repo's own saved validation reports.
 
-2. FAIL-CLOSED PRODUCTION GATE (`AML_RISKIQ_REQUIRE_AUTH`)
+2. FAIL-CLOSED BY DEFAULT (v1.2.0; `AML_RISKIQ_DEV_OPEN_MODE` is the only opt-out)
+   - Since v1.2.0 a service with no AML_RISKIQ_API_KEYS refuses to start unless the explicit
+     local-development opt-out AML_RISKIQ_DEV_OPEN_MODE=1 is set (the test suite sets it in
+     tests/conftest.py). The historical notes below describe the earlier opt-in gate.
    - Open mode above is a deliberate default so local dev / CI / pytest stay green with zero
      setup -- but that same default is wrong for a real deployment, where an operator who
      forgot to set AML_RISKIQ_API_KEYS should get a hard failure at startup, not a service
@@ -98,16 +101,18 @@ real (synthetic, in this project's own tests) financial-crime risk.
 from __future__ import annotations
 
 import hashlib
+import hmac
+import json
 import logging
 import math
 import os
-import secrets
+import re
 import sys
 import threading
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, NamedTuple
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
@@ -120,6 +125,9 @@ API_KEYS_ENV_VAR = "AML_RISKIQ_API_KEYS"
 RATE_LIMIT_ENV_VAR = "AML_RISKIQ_SCORE_RATE_LIMIT"
 CASE_RATE_LIMIT_ENV_VAR = "AML_RISKIQ_CASE_RATE_LIMIT"
 REQUIRE_AUTH_ENV_VAR = "AML_RISKIQ_REQUIRE_AUTH"
+# v1.2.0: auth is required by DEFAULT. Open mode (no API keys) is allowed only when this explicit
+# local-development opt-out is set; container images never set it.
+DEV_OPEN_MODE_ENV_VAR = "AML_RISKIQ_DEV_OPEN_MODE"
 DEFAULT_SCORE_RATE_LIMIT = "60/minute"
 # Higher default than /score: case-management routes are typically called by a human
 # investigator working a queue, not a high-throughput scoring pipeline.
@@ -147,37 +155,81 @@ COMPLIANCE_OFFICER_ROLE = "compliance_officer"
 PLATFORM_ROLES = (ANALYST_ROLE, INVESTIGATOR_ROLE, COMPLIANCE_OFFICER_ROLE, ADMIN_ROLE)
 
 
-def _configured_api_keys() -> set[str] | None:
-    """Returns the configured key set, or None if AML_RISKIQ_API_KEYS is unset (open mode).
-    Re-reads the env var on every call (not cached at import time) so a test's monkeypatch
-    of the env var takes effect without needing to reimport the module."""
-    parsed = _configured_api_keys_with_roles()
-    if parsed is None:
-        return None
-    return set(parsed.keys())
+class KeyEntry(NamedTuple):
+    """One configured API key: the client it belongs to, the role it carries, the secret."""
+
+    client: str
+    role: str
+    key: str
 
 
-def _configured_api_keys_with_roles() -> dict[str, str] | None:
-    """Returns {key: role}, or None if AML_RISKIQ_API_KEYS is unset (open mode). An entry
-    without a "role:" prefix gets DEFAULT_KEY_ROLE, so every key configured before role
-    support existed keeps working identically. Re-read on every call, same
-    monkeypatch-friendliness as _configured_api_keys()."""
+_CLIENT_NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+
+
+def _configured_key_entries() -> list[KeyEntry] | None:
+    """Parses AML_RISKIQ_API_KEYS into named, rotatable key entries, or None in open mode.
+
+    Accepted entry forms (comma-separated, freely mixed):
+      - ``client=role:key`` -- a NAMED key. Several entries may share one client name, which is
+        how a key is rotated without downtime: add the new key under the same client, redeploy,
+        move the caller over, then remove the old entry.
+      - ``role:key``        -- the pre-1.2 form; the client name is the role.
+      - ``key``             -- a bare key with the default role "service" and client "service".
+
+    Re-read on every call (not cached at import time) so a test's monkeypatch of the env var
+    takes effect without reimporting the module."""
     raw = os.environ.get(API_KEYS_ENV_VAR)
     if raw is None or raw.strip() == "":
         return None
-    result: dict[str, str] = {}
+    entries: list[KeyEntry] = []
     for entry in raw.split(","):
         entry = entry.strip()
         if not entry:
             continue
+        client = ""
+        eq, colon = entry.find("="), entry.find(":")
+        if 0 < eq < colon and _CLIENT_NAME_OK.match(entry[:eq].strip()):
+            client, entry = entry[:eq].strip(), entry[eq + 1 :]
         if ":" in entry:
             role, _, key = entry.partition(":")
             role, key = role.strip(), key.strip()
         else:
             role, key = DEFAULT_KEY_ROLE, entry
+        role = role or DEFAULT_KEY_ROLE
         if key:
-            result[key] = role or DEFAULT_KEY_ROLE
-    return result
+            entries.append(KeyEntry(client or role, role, key))
+    return entries
+
+
+def _configured_api_keys() -> set[str] | None:
+    """Returns the configured key set, or None if AML_RISKIQ_API_KEYS is unset (open mode)."""
+    parsed = _configured_key_entries()
+    if parsed is None:
+        return None
+    return {e.key for e in parsed}
+
+
+def _configured_api_keys_with_roles() -> dict[str, str] | None:
+    """Returns {key: role}, or None if AML_RISKIQ_API_KEYS is unset (open mode). An entry
+    without a "role:" prefix gets DEFAULT_KEY_ROLE, so every key configured before role
+    support existed keeps working identically."""
+    parsed = _configured_key_entries()
+    if parsed is None:
+        return None
+    return {e.key: e.role for e in parsed}
+
+
+def _match_key(supplied: str | None, entries: list[KeyEntry]) -> KeyEntry | None:
+    """Constant-time check against EVERY configured key (no early exit), so response timing
+    reveals neither whether a key nearly matched nor which entry it matched."""
+    if supplied is None:
+        return None
+    supplied_bytes = supplied.encode("utf-8")
+    match: KeyEntry | None = None
+    for entry in entries:
+        if hmac.compare_digest(supplied_bytes, entry.key.encode("utf-8")):
+            match = entry
+    return match
 
 
 def _truthy(value: str | None) -> bool:
@@ -187,9 +239,12 @@ def _truthy(value: str | None) -> bool:
 
 
 def _require_auth_enabled() -> bool:
-    """Whether AML_RISKIQ_REQUIRE_AUTH is set to a truthy value. Re-read on every call, same
-    monkeypatch-friendliness as _configured_api_keys()."""
-    return _truthy(os.environ.get(REQUIRE_AUTH_ENV_VAR))
+    """Whether a missing key set must stop the service. Secure by default (v1.2.0): True unless the
+    explicit local-development opt-out AML_RISKIQ_DEV_OPEN_MODE is truthy; AML_RISKIQ_REQUIRE_AUTH=true
+    still forces it on even when the opt-out is set. Re-read on every call (monkeypatch-friendly)."""
+    if _truthy(os.environ.get(REQUIRE_AUTH_ENV_VAR)):
+        return True
+    return not _truthy(os.environ.get(DEV_OPEN_MODE_ENV_VAR))
 
 
 def _key_fingerprint(key: str) -> str:
@@ -210,30 +265,27 @@ def resolve_caller_role(x_api_key: str | None) -> tuple[str, str]:
     require_any_role()'s job, so a caller of this function sees the literal matched role
     and decides for itself). caller_id mirrors require_api_key's return value ("anonymous"
     or the key fingerprint) for audit-log correlation."""
-    configured = _configured_api_keys_with_roles()
-    if configured is None:
+    entries = _configured_key_entries()
+    if entries is None:
         return "anonymous", "anonymous"
     if x_api_key is None:
         return "none", "anonymous"
-    for candidate_key, candidate_role in configured.items():
-        if secrets.compare_digest(x_api_key, candidate_key):
-            return candidate_role, _key_fingerprint(x_api_key)
-    return "invalid", "anonymous"
+    matched = _match_key(x_api_key, entries)
+    if matched is None:
+        return "invalid", "anonymous"
+    return matched.role, _key_fingerprint(x_api_key)
 
 
 def require_api_key(x_api_key: str | None = Header(default=None)) -> str:
     """FastAPI dependency: enforces AML_RISKIQ_API_KEYS when it is set, else is a documented
     no-op. Returns a caller identifier ("anonymous" in open mode, else the key's fingerprint)
     that route handlers / the audit middleware can use for correlation."""
-    configured = _configured_api_keys()
-    if configured is None:
+    entries = _configured_key_entries()
+    if entries is None:
         return "anonymous"
     if x_api_key is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing X-API-Key header.")
-    # Constant-time membership check against every configured key, so a caller cannot use
-    # response timing to learn whether a prefix of their guess matched any real key.
-    matched = any(secrets.compare_digest(x_api_key, candidate) for candidate in configured)
-    if not matched:
+    if _match_key(x_api_key, entries) is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key.")
     return _key_fingerprint(x_api_key)
 
@@ -286,26 +338,40 @@ def warn_if_open_mode(service_name: str) -> None:
         return
     if _require_auth_enabled():
         raise RuntimeError(
-            f"[{service_name}] REFUSING TO START: {REQUIRE_AUTH_ENV_VAR} is set but "
+            f"[{service_name}] REFUSING TO START: authentication is required by default and "
             f"{API_KEYS_ENV_VAR} is unset/empty. Set {API_KEYS_ENV_VAR} to a comma-separated "
-            "list of keys, or unset AML_RISKIQ_REQUIRE_AUTH to run in open mode (not "
-            "recommended outside local development)."
+            f"list of keys, or, for local development only, set {DEV_OPEN_MODE_ENV_VAR}=1 to run "
+            "in open mode."
         )
     print(
         f"[{service_name}] WARNING: {API_KEYS_ENV_VAR} is not set -- this service is "
         "running WITHOUT API-key auth (open mode). Set AML_RISKIQ_API_KEYS to a "
-        f"comma-separated list of keys to require authentication on protected endpoints, or "
-        f"set {REQUIRE_AUTH_ENV_VAR}=true to make a missing key set a hard startup failure "
-        "instead of a warning.",
+        f"comma-separated list of keys to require authentication on protected endpoints "
+        f"({DEV_OPEN_MODE_ENV_VAR} is set - local development only).",
         file=sys.stderr,
     )
 
 
+def _rate_limit_key(request: Request) -> str:
+    """Per-CLIENT rate-limit bucket: the named client of a valid API key when keys are
+    configured (so one noisy client cannot exhaust another's budget, and a client keeps its
+    budget behind a NAT or a load balancer), else the caller's remote address (open mode)."""
+    client = getattr(request.state, "client_name", None)
+    if client is None:
+        entries = _configured_key_entries()
+        if entries:
+            matched = _match_key(request.headers.get("x-api-key"), entries)
+            client = matched.client if matched else None
+    if client:
+        return f"client:{client}"
+    return f"ip:{get_remote_address(request)}"
+
+
 def get_limiter() -> Limiter:
-    """One Limiter per process, keyed by remote address (the caller's source IP as seen by
-    this service -- behind a reverse proxy, configure the proxy to forward the real client IP
-    if per-caller limiting across proxied requests matters for a given deployment)."""
-    return Limiter(key_func=get_remote_address)
+    """One Limiter per process, keyed per client (see _rate_limit_key). In memory, per pod:
+    with N replicas the effective ceiling is N times the configured budget, which the
+    Kubernetes ingress rate limit bounds in front of it."""
+    return Limiter(key_func=_rate_limit_key)
 
 
 def score_rate_limit() -> str:
@@ -322,22 +388,48 @@ def case_rate_limit() -> str:
 
 
 REQUEST_ID_HEADER = "X-Request-ID"
+_REQUEST_ID_OK = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+OPEN_PATHS = frozenset({"/health", "/ready", "/metrics"})
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
+# /docs and /redoc load the Swagger/ReDoc bundles, so they get a CSP that allows exactly that.
+_DOCS_CSP = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://fastapi.tiangolo.com; "
+    "frame-ancestors 'none'"
+)
+
+
+def _apply_security_headers(response: Response, path: str) -> None:
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if path in ("/docs", "/redoc"):
+        response.headers["Content-Security-Policy"] = _DOCS_CSP
 
 
 class AuditLogMiddleware(BaseHTTPMiddleware):
-    """Emits one structured JSON audit line per request, for every route (health checks
-    included, so a gap in traffic is visible too) -- regardless of whether auth or rate
-    limiting allowed, rejected, or throttled the request.
+    """Request gateway for every route: request id, client resolution, metrics, security
+    headers and ONE structured JSON log line per request.
 
-    REQUEST CORRELATION (added 2026-10-12, Improvement 3 production-readiness pass): every
-    request gets a correlation identifier -- the caller's own `X-Request-ID` header if it
-    sent one (so a caller's own tracing ID round-trips through this service unchanged,
-    standard practice for a service sitting behind a gateway that already assigns one), or a
-    freshly generated UUID4 otherwise. It is echoed back on the response's `X-Request-ID`
-    header and included in the audit-log line as `request_id`, so a single real request can
-    be traced end to end (gateway log -> this service's audit log -> any downstream service
-    it calls, e.g. a scoring service's alert-dispatch call to case-management, which the
-    caller can also pass the same header on) without needing a dedicated tracing backend."""
+    - X-Request-ID: a caller-supplied id is accepted only if it is 1-64 characters of
+      [A-Za-z0-9._-] (anything else could inject into log pipelines) and otherwise replaced by
+      a fresh UUID4; it is echoed on the response and written to the log line.
+    - Client: the named client of a valid API key is resolved once here (constant-time
+      compare) and stored on request.state for the per-client rate limit and the per-client
+      Prometheus counter. Authentication itself stays a per-route dependency.
+    - Log line: time, service, method, route template, status, latency, request id and
+      whether keys are configured. It never carries feature values, the caller's IP, the
+      client name or anything derived from the key configuration (per-client counts live in
+      /metrics, which an operator reaches only inside the cluster).
+    - Metrics: request counter and latency histogram by route TEMPLATE (``/alerts/{alert_id}``,
+      not every concrete id), so label cardinality stays bounded."""
 
     def __init__(self, app: FastAPI, service_name: str) -> None:
         super().__init__(app)
@@ -347,45 +439,65 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         start = time.monotonic()
-        caller_key = request.headers.get("x-api-key")
-        caller_id = _key_fingerprint(caller_key) if caller_key else "anonymous"
-        request_id = request.headers.get(REQUEST_ID_HEADER) or str(uuid.uuid4())
+        incoming = request.headers.get(REQUEST_ID_HEADER, "")
+        request_id = incoming if _REQUEST_ID_OK.match(incoming) else str(uuid.uuid4())
         request.state.request_id = request_id
+        entries = _configured_key_entries()
+        client_name: str | None = None
+        if entries and request.url.path not in OPEN_PATHS:
+            matched = _match_key(request.headers.get("x-api-key"), entries)
+            client_name = matched.client if matched else None
+        request.state.client_name = client_name
+        status_code = 500
         try:
             response = await call_next(request)
             status_code = response.status_code
-        except Exception:
-            status_code = 500
-            raise
         finally:
             elapsed_ms = round((time.monotonic() - start) * 1000, 2)
+            route = getattr(request.scope.get("route"), "path", None) or "unmatched"
             audit_log(
                 service_name=self._service_name,
                 method=request.method,
-                path=request.url.path,
+                path=route,
                 status_code=status_code,
                 latency_ms=elapsed_ms,
-                client_ip=get_remote_address(request),
-                caller_id=caller_id,
                 request_id=request_id,
+                authenticated=entries is not None,
             )
-            _record_metric(self._service_name, request.method, request.url.path, status_code, elapsed_ms)
+            _record_metric(self._service_name, request.method, route, status_code, elapsed_ms)
+            if client_name is not None:
+                record_custom_metric(
+                    self._service_name, "client_requests_total", labels={"client": client_name}
+                )
         response.headers[REQUEST_ID_HEADER] = request_id
+        _apply_security_headers(response, request.url.path)
         return response
 
 
 _metrics_lock = threading.Lock()
 _request_counts: dict[tuple[str, str, str, int], int] = {}
 _latency_sums: dict[tuple[str, str, str, int], float] = {}
+LATENCY_BUCKETS_SECONDS = (0.002, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5)
+# (service, path) -> [per-bucket counts..., +Inf count], plus sums
+_latency_hist: dict[tuple[str, str], list[int]] = {}
+_latency_hist_sum: dict[tuple[str, str], float] = {}
 
 
 def _record_metric(service_name: str, method: str, path: str, status_code: int, latency_ms: float) -> None:
-    """In-process counters only -- reset on restart, not shared across multiple worker
-    processes (see module docstring section 6's scope note)."""
+    """In-process counters only -- reset on restart, one worker per container keeps them exact
+    (see module docstring section 6's scope note)."""
     key = (service_name, method, path, status_code)
+    seconds = latency_ms / 1000.0
+    hkey = (service_name, path)
     with _metrics_lock:
         _request_counts[key] = _request_counts.get(key, 0) + 1
-        _latency_sums[key] = _latency_sums.get(key, 0.0) + (latency_ms / 1000.0)
+        _latency_sums[key] = _latency_sums.get(key, 0.0) + seconds
+        buckets = _latency_hist.setdefault(hkey, [0] * (len(LATENCY_BUCKETS_SECONDS) + 1))
+        for i, upper in enumerate(LATENCY_BUCKETS_SECONDS):
+            if seconds <= upper:
+                buckets[i] += 1
+        buckets[-1] += 1
+        _latency_hist_sum[hkey] = _latency_hist_sum.get(hkey, 0.0) + seconds
 
 
 def render_metrics() -> str:
@@ -397,6 +509,8 @@ def render_metrics() -> str:
     with _metrics_lock:
         counts = dict(_request_counts)
         sums = dict(_latency_sums)
+        hist = {k: list(v) for k, v in _latency_hist.items()}
+        hist_sum = dict(_latency_hist_sum)
     for (service_name, method, path, status_code), count in sorted(counts.items()):
         labels = f'service="{service_name}",method="{method}",path="{path}",status="{status_code}"'
         lines.append(f"aml_riskiq_requests_total{{{labels}}} {count}")
@@ -405,34 +519,38 @@ def render_metrics() -> str:
     for (service_name, method, path, status_code), total_seconds in sorted(sums.items()):
         labels = f'service="{service_name}",method="{method}",path="{path}",status="{status_code}"'
         lines.append(f"aml_riskiq_request_latency_seconds_sum{{{labels}}} {total_seconds:.6f}")
+    lines.append("# HELP aml_riskiq_request_duration_seconds Request latency histogram by route.")
+    lines.append("# TYPE aml_riskiq_request_duration_seconds histogram")
+    for (service_name, path), buckets in sorted(hist.items()):
+        base = f'service="{service_name}",path="{path}"'
+        for upper, count in zip(LATENCY_BUCKETS_SECONDS, buckets):
+            lines.append(f'aml_riskiq_request_duration_seconds_bucket{{{base},le="{upper}"}} {count}')
+        lines.append(f'aml_riskiq_request_duration_seconds_bucket{{{base},le="+Inf"}} {buckets[-1]}')
+        lines.append(
+            f"aml_riskiq_request_duration_seconds_sum{{{base}}} {hist_sum[(service_name, path)]:.6f}"
+        )
+        lines.append(f"aml_riskiq_request_duration_seconds_count{{{base}}} {buckets[-1]}")
     lines.extend(_render_custom_metric_block(_custom_counters, "counter"))
     lines.extend(_render_custom_metric_block(_custom_gauges, "gauge"))
     return "\n".join(lines) + "\n"
 
 
-def wire_readiness_endpoint(app: FastAPI, check_fn: Callable[[], dict[str, bool]]) -> None:
-    """Mounts GET /ready on the given app (added 2026-10-12, Improvement 3 production-
-    readiness pass), deliberately distinct from /health.
+def wire_readiness_endpoint(
+    app: FastAPI,
+    check_fn: Callable[[], dict[str, bool]],
+    reason_fn: Callable[[], str | None] | None = None,
+) -> None:
+    """Mounts GET /ready on the given app, deliberately distinct from /health.
 
-    HONEST SCOPE NOTE on why these two are not just aliases of each other in THIS
-    architecture: every BP1-BP5 service loads its champion model (or, for BP3, its
-    near-train-flagged lookup table) synchronously at MODULE IMPORT time, before the FastAPI
-    app object is even constructed -- a load failure already raises before the process can
-    serve any traffic at all, so there is no real window where this process is "alive but
-    not ready" the way there would be for, say, a service that connects to a database
-    asynchronously after startup. /health and /ready report overlapping information for
-    that reason. /ready still exists, separately, because (a) standard container
-    orchestration (Kubernetes readiness probes, a load balancer's own health-check
-    convention) expects a distinct readiness endpoint and (b) it gives each service a place
-    to assert something more specific than "the process didn't crash on import" -- e.g.
-    case-management's real check actually queries its SQLite store, not just checks that the
-    module imported.
+    /health is liveness: the process answers. /ready is readiness: 200 only when every check
+    passes -- for a scoring service that means the fingerprint-verified model is loaded -- so
+    Kubernetes and the CI container job never send traffic to a pod that would answer 503.
 
     `check_fn` returns {check_name: passed}; /ready is 200 (`{"status": "ready", ...}`) only
-    if every value is truthy, else 503 (`{"status": "not_ready", ...}`) -- and an exception
-    raised inside `check_fn` is caught and reported as a failed check, never an unhandled
-    500 (a readiness probe failing loudly as "not ready" is the whole point; crashing the
-    endpoint that reports it would defeat that point)."""
+    if every value is truthy, else 503 (`{"status": "not_ready", ...}`). `reason_fn` may return
+    a short PUBLIC reason (see _integrity.public_reason) for the failure. An exception raised
+    inside `check_fn` is reported as a failed check, never an unhandled 500, and its text is
+    never returned (it can contain paths) -- only its type goes to the server log."""
 
     @app.get("/ready")
     def _ready() -> Response:
@@ -442,13 +560,19 @@ def wire_readiness_endpoint(app: FastAPI, check_fn: Callable[[], dict[str, bool]
         try:
             checks = dict(check_fn())
             ready = bool(checks) and all(checks.values())
-        except Exception as exc:  # noqa: BLE001 -- deliberately broad: a readiness check
-            # must never itself crash the endpoint reporting it; see docstring above.
-            checks = {"check_raised_exception": True, "_error": str(exc)}
+        except Exception as exc:  # noqa: BLE001 -- a readiness check must never crash /ready
+            _audit_logger.error(
+                json.dumps({"event": "readiness_check_failed", "error_type": type(exc).__name__})
+            )
+            checks = {"readiness_check_completed": False}
             ready = False
+        content: dict[str, Any] = {"status": "ready" if ready else "not_ready", "checks": checks}
+        reason = reason_fn() if reason_fn is not None else None
+        if not ready and reason:
+            content["reason"] = reason
         return JSONResponse(
             status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={"status": "ready" if ready else "not_ready", "checks": checks},
+            content=content,
         )
 
 
@@ -534,31 +658,40 @@ def audit_log(
     path: str,
     status_code: int,
     latency_ms: float,
-    client_ip: str,
-    caller_id: str,
     request_id: str | None = None,
+    authenticated: bool | None = None,
 ) -> None:
-    """Writes one structured audit record. Pulled out of the middleware as its own function
-    so a route handler that needs to log something ad hoc (not just the generic request/
-    response shape) can reuse the exact same record shape and logger. `request_id` is
-    optional (defaults to a fresh UUID4 when not supplied, e.g. for an ad hoc call not tied
-    to an in-flight HTTP request) so every existing caller of this function keeps working
-    unchanged."""
-    import json as _json
+    """Writes one structured audit record (one JSON object per line on stdout). Deliberately
+    carries no client identity, IP address, key fingerprint or feature value -- see
+    AuditLogMiddleware. `request_id` defaults to a fresh UUID4 for an ad hoc call."""
     from datetime import datetime, timezone
 
-    record = {
+    record: dict[str, Any] = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "service": service_name,
         "method": method,
         "path": path,
         "status_code": status_code,
         "latency_ms": latency_ms,
-        "client_ip": client_ip,
-        "caller_id": caller_id,
         "request_id": request_id or str(uuid.uuid4()),
     }
-    _audit_logger.info(_json.dumps(record))
+    if authenticated is not None:
+        record["auth_configured"] = authenticated
+    _audit_logger.info(json.dumps(record))
+
+
+def record_model_status(service_name: str, *, loaded: bool, integrity_failure: bool = False) -> None:
+    """Publishes aml_riskiq_model_loaded (gauge, 1/0) and aml_riskiq_model_integrity_failures_total
+    (counter, created at 0 so the alert rule always has a series) for a scoring service."""
+    set_custom_gauge(service_name, "model_loaded", 1.0 if loaded else 0.0)
+    record_custom_metric(
+        service_name, "model_integrity_failures_total", value=1.0 if integrity_failure else 0.0
+    )
+
+
+def record_decision(service_name: str, flagged: bool) -> None:
+    """Counts one scoring decision (FLAG or PASS) -- the series behind the alert-rate drift rule."""
+    record_custom_metric(service_name, "decisions_total", labels={"decision": "FLAG" if flagged else "PASS"})
 
 
 def _json_safe(value: object) -> object:
@@ -606,24 +739,21 @@ def _validation_error_handler(request: Request, exc: RequestValidationError) -> 
 
 
 def harden_app(app: FastAPI, service_name: str) -> Limiter:
-    """Wires rate limiting + audit logging onto an already-built FastAPI app. Call this once,
-    right after `app = FastAPI(...)`, in each service module. Returns the Limiter so the
-    service can decorate its own `/score` route with `@limiter.limit(score_rate_limit())`.
+    """Wires rate limiting + the request gateway (request id, security headers, metrics, JSON
+    log) onto an already-built FastAPI app. Call this once, right after `app = FastAPI(...)`,
+    in each service module. Returns the Limiter so the service can decorate its own routes
+    with `@limiter.limit(score_rate_limit())`.
 
     API-key auth is deliberately NOT wired here as a blanket dependency -- it is attached per
-    route (via `Depends(require_api_key)`) so each service can choose which routes are
-    protected (every service protects `/score`; none protect `/health`, for the liveness-probe
-    reason documented at the top of this module).
+    route (via `Depends(require_api_key)`) so /health, /ready and /metrics stay reachable for
+    probes and Prometheus.
 
     Also calls `warn_if_open_mode()`, which raises RuntimeError and prevents the service from
-    starting if AML_RISKIQ_REQUIRE_AUTH is set but AML_RISKIQ_API_KEYS is not (see module
-    docstring section 2) -- callers do not need to call it separately."""
+    starting if AML_RISKIQ_REQUIRE_AUTH is set but AML_RISKIQ_API_KEYS is not."""
     limiter = get_limiter()
     app.state.limiter = limiter
-    # NOTE: the ignore markers on the next two lines follow slowapi's own documented
-    # pattern -- the exception-handler and BaseHTTPMiddleware stubs are stricter than
-    # slowapi's real, widely-used API actually requires (both calls are copied from
-    # slowapi's own README).
+    app.state.aml_service_name = service_name
+    # NOTE: the ignore markers on the next lines follow slowapi's own documented pattern.
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, _validation_error_handler)  # type: ignore[arg-type]
     app.add_middleware(AuditLogMiddleware, service_name=service_name)  # type: ignore[arg-type]
@@ -631,21 +761,45 @@ def harden_app(app: FastAPI, service_name: str) -> Limiter:
     return limiter
 
 
+def _retry_after_seconds(request: Request, exc: RateLimitExceeded) -> int:
+    """Seconds until the caller's window resets (from the limiter's own window stats), falling
+    back to the full window length."""
+    fallback = 60
+    try:
+        fallback = int(exc.limit.limit.get_expiry())  # type: ignore[union-attr]
+        view = getattr(request.state, "view_rate_limit", None)
+        if view is not None:
+            reset_at, _remaining = request.app.state.limiter.limiter.get_window_stats(view[0], *view[1])
+            return max(1, math.ceil(reset_at - time.time()))
+    except Exception:  # noqa: BLE001 -- the header is advisory; never fail the 429 itself
+        pass
+    return max(1, fallback)
+
+
 def _rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) -> Response:
     from starlette.responses import JSONResponse
 
-    return JSONResponse(
+    client = getattr(request.state, "client_name", None) or "anonymous"
+    service_name = getattr(request.app.state, "aml_service_name", "unknown")
+    record_custom_metric(service_name, "rate_limited_total", labels={"client": client})
+    response = JSONResponse(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         content={"detail": f"Rate limit exceeded: {exc.detail}"},
     )
+    response.headers["Retry-After"] = str(_retry_after_seconds(request, exc))
+    return response
 
 
 __all__ = [
     "REQUEST_ID_HEADER",
+    "SECURITY_HEADERS",
+    "OPEN_PATHS",
+    "KeyEntry",
     "wire_readiness_endpoint",
     "API_KEYS_ENV_VAR",
     "RATE_LIMIT_ENV_VAR",
     "REQUIRE_AUTH_ENV_VAR",
+    "DEV_OPEN_MODE_ENV_VAR",
     "DEFAULT_KEY_ROLE",
     "ADMIN_ROLE",
     "require_api_key",
@@ -668,4 +822,6 @@ __all__ = [
     "wire_metrics_endpoint",
     "record_custom_metric",
     "set_custom_gauge",
+    "record_model_status",
+    "record_decision",
 ]

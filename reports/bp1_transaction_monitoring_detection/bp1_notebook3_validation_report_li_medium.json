@@ -243,7 +243,7 @@
     "pr_auc_rank_invariance_check_delta": 0.012068517552048769,
     "note": "Calibration changes the raw probability's real-world meaning; it does NOT change the champion's RANKING of transactions except where isotonic regression ties several raw scores to the same calibrated value (expected on real, severely-imbalanced data) -- see pr_auc_rank_invariance_check_delta and RANK_INVARIANCE_INVESTIGATE_BAR for the real, disclosed threshold used to distinguish that expected tie effect from an actual wiring bug."
   },
-  "score_baseline_path": "C:\\Users\\rnand\\Documents\\IBM_AML_RiskIQ_Enterprise_Suite\\reports\\bp1_transaction_monitoring_detection\\bp1_score_baseline_li_medium.json",
+  "score_baseline_path": "<PROJECT_ROOT>\\reports\\bp1_transaction_monitoring_detection\\bp1_score_baseline_li_medium.json",
   "alert_routing_policy": {
     "method": "percentile (top real decile of flagged test-set alerts by calibrated probability)",
     "tier1_auto_sar_recommend": {

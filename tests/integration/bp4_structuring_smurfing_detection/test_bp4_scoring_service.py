@@ -25,6 +25,8 @@ from pathlib import Path
 
 import pytest
 
+from aml_riskiq.serving._integrity import write_sidecar
+
 
 class _StubChampion:
     """Deterministic, synthetic stand-in for a real trained classifier. Not fitted on any
@@ -60,6 +62,7 @@ def _write_fixture(tmp_path, *, champion_needs_rf_impute, rf_impute_value):
     stub = _StubChampion()
     with open(model_path, "wb") as f:
         pickle.dump(stub, f)
+    write_sidecar(model_path)  # synthetic stub, fingerprinted like a released artifact
 
     report_path = reports_dir / "bp4_notebook3_validation_report_li_medium.json"
     report_path.write_text(

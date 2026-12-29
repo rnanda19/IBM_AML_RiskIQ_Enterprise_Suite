@@ -1,7 +1,7 @@
 # Baseline Test Report
 
 Real command output, captured 2026-10-10 during Phase 1 audit. Every command below was actually run in
-this session against the repository as it currently stands (commit `bcad324` and the uncommitted changes
+in that development pass against the repository as it currently stands (commit `bcad324` and the uncommitted changes
 from this audit pass). Nothing here is copied from an older run or a README claim.
 
 ## pytest (full suite)
@@ -60,7 +60,7 @@ not a blanket suppression.
 
 Direct read of all 5 workflow files in `.github/workflows/` confirms no step uses `|| true` (or any
 other always-succeed suppression) on a lint, type-check, security-scan, or test step. This was a real,
-fixed regression earlier this session (commit `bcad324`) -- flagged here as still-clean after that fix.
+fixed regression earlier in that development pass (commit `bcad324`) -- flagged here as still-clean after that fix.
 
 ## Known-failing / known-excluded (not attempted, documented why)
 

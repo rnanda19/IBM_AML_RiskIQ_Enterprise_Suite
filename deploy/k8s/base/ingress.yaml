@@ -1,0 +1,54 @@
+# One HTTPS entry point per service (TLS terminated at the ingress controller) with a request-rate limit.
+# Only the business routes are published; /metrics, /docs and /openapi.json stay cluster-internal.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aml-riskiq
+  namespace: aml-riskiq
+  annotations:
+    nginx.ingress.kubernetes.io/limit-rps: "100"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [bp1.aml-riskiq.example.com, bp2.aml-riskiq.example.com, bp5.aml-riskiq.example.com, bp3.aml-riskiq.example.com, bp4.aml-riskiq.example.com, cases.aml-riskiq.example.com]
+      secretName: aml-riskiq-tls
+  rules:
+    - host: bp1.aml-riskiq.example.com
+      http:
+        paths:
+          - path: /score
+            pathType: Prefix
+            backend: {service: {name: bp1-scoring, port: {number: 8000}}}
+    - host: bp2.aml-riskiq.example.com
+      http:
+        paths:
+          - path: /score
+            pathType: Prefix
+            backend: {service: {name: bp2-scoring, port: {number: 8001}}}
+    - host: bp5.aml-riskiq.example.com
+      http:
+        paths:
+          - path: /score
+            pathType: Prefix
+            backend: {service: {name: bp5-scoring, port: {number: 8002}}}
+    - host: bp3.aml-riskiq.example.com
+      http:
+        paths:
+          - path: /score
+            pathType: Prefix
+            backend: {service: {name: bp3-scoring, port: {number: 8003}}}
+    - host: bp4.aml-riskiq.example.com
+      http:
+        paths:
+          - path: /score
+            pathType: Prefix
+            backend: {service: {name: bp4-scoring, port: {number: 8004}}}
+    - host: cases.aml-riskiq.example.com
+      http:
+        paths:
+          - path: /alerts
+            pathType: Prefix
+            backend: {service: {name: case-management, port: {number: 8005}}}
+          - path: /reconciliation
+            pathType: Prefix
+            backend: {service: {name: case-management, port: {number: 8005}}}

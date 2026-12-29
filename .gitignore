@@ -74,3 +74,14 @@ logs/**
 # Power BI local cache
 powerbi/**/*.pbix.bak
 _site/
+
+# Alertmanager on-call webhook address (secret, never committed) and local tool caches
+deploy/observability/alertmanager/secrets/
+.kubeconform-cache/
+rendered.yaml
+loadtest-summary.json
+data/alert_outbox/*.jsonl
+mlops/mlflow.db
+mlops/mlruns/
+orchestration/runs/
+*.egg-info/

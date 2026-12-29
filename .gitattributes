@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.ipynb linguist-language=Jupyter\ Notebook
+*.html linguist-generated=true
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.pdf binary
+*.png binary
+*.pkl binary
+*.parquet binary
+*.jsonl text eol=lf

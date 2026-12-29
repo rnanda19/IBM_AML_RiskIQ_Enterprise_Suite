@@ -8,5 +8,11 @@ services:
     environment:
       - AML_RISKIQ_API_KEYS=${AML_RISKIQ_API_KEYS:-}
     volumes:
-      - ../../../data/case_management:/app/data/case_management
+      - case-data:/app/data/case_management
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
     restart: "no"
+
+volumes:
+  case-data: {}

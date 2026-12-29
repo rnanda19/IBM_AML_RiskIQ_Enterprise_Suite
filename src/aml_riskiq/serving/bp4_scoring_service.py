@@ -55,17 +55,19 @@ from __future__ import annotations
 import json
 import math
 import os
-import pickle
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
 import pandas as pd
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 
 try:
     from serving._security import (
         harden_app,
+        record_decision,
+        record_model_status,
         require_api_key,
         score_rate_limit,
         wire_metrics_endpoint,
@@ -74,6 +76,8 @@ try:
 except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
     from src.aml_riskiq.serving._security import (
         harden_app,
+        record_decision,
+        record_model_status,
         require_api_key,
         score_rate_limit,
         wire_metrics_endpoint,
@@ -89,6 +93,10 @@ try:
     from serving._request_validation import FiniteFloatFieldsModel
 except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
     from src.aml_riskiq.serving._request_validation import FiniteFloatFieldsModel
+try:
+    from serving._integrity import load_verified_pickle, public_reason
+except ImportError:  # pragma: no cover -- exercised under Docker's import context, not pytest's
+    from src.aml_riskiq.serving._integrity import load_verified_pickle, public_reason
 
 
 # ----------------------------------------------------------------------------------------
@@ -98,6 +106,9 @@ except ImportError:  # pragma: no cover -- exercised under Docker's import conte
 # directory.
 # ----------------------------------------------------------------------------------------
 def _locate_project_root() -> Path:
+    _override = os.environ.get("AML_RISKIQ_SUITE_ROOT")
+    if _override and Path(_override).is_dir():
+        return Path(_override)
     cur = Path.cwd()
     for _ in range(8):
         if (cur / "PROJECT_STRUCTURE_LOCKED.md").exists():
@@ -133,12 +144,6 @@ _default_model_path = MODELS_DIR / f"bp4_notebook3_champion_{VARIANT_TAG}.pkl"
 CHAMPION_MODEL_PATH = Path(os.environ.get("BP4_CHAMPION_MODEL_PATH", str(_default_model_path)))
 REPORT_PATH = REPORTS_DIR / f"bp4_notebook3_validation_report_{VARIANT_TAG}.json"
 
-if not CHAMPION_MODEL_PATH.exists():
-    raise FileNotFoundError(
-        f"{CHAMPION_MODEL_PATH} does not exist. This service loads Notebook 3's real saved "
-        f"champion model -- run 03_statistical_validation_deployment_SINGLE_CELL.py with "
-        f"DATASET_VARIANT = '{DATASET_VARIANT}' first (it is what actually creates this file)."
-    )
 if not REPORT_PATH.exists():
     raise FileNotFoundError(
         f"{REPORT_PATH} does not exist. This service reads Notebook 3's real saved validation "
@@ -146,10 +151,23 @@ if not REPORT_PATH.exists():
         f"rf_impute_value -- run Notebook 3 for '{DATASET_VARIANT}' first."
     )
 
-with open(CHAMPION_MODEL_PATH, "rb") as _model_f:
-    champion_model = pickle.load(
-        _model_f
-    )  # nosec B301 -- loads this project's own real trained artifact from a path resolved via PROJECT_ROOT/env var, never untrusted external input  # noqa: E501
+# Fingerprint-verified load (v1.2.0): the pickle is opened only if its bytes match the committed
+# SHA-256 sidecar. A missing, swapped or corrupted file leaves the service up but DEGRADED --
+# /ready and /score answer 503 with a short public reason, the full error goes to the log only.
+champion_model: Any = None
+MODEL_LOAD_ERROR: str | None = None
+try:
+    champion_model = load_verified_pickle(CHAMPION_MODEL_PATH, os.environ.get("BP4_CHAMPION_MODEL_SHA256"))
+except Exception as _exc:  # noqa: BLE001 -- startup must report, not crash silently
+    MODEL_LOAD_ERROR = public_reason(_exc)
+    print(
+        f"[bp4_scoring_service] MODEL NOT LOADED: {MODEL_LOAD_ERROR} ({type(_exc).__name__})", file=sys.stderr
+    )
+_MODEL_INTEGRITY_FAILED = MODEL_LOAD_ERROR is not None and "fingerprint mismatch" in MODEL_LOAD_ERROR
+# Prediction-time parallelism only (does not change any prediction): one thread per request,
+# one worker per container; scale out with replicas instead of threads inside one request.
+if champion_model is not None and hasattr(champion_model, "n_jobs"):
+    champion_model.n_jobs = 1
 
 with open(REPORT_PATH, encoding="utf-8") as _report_f:
     _report = json.load(_report_f)
@@ -238,6 +256,8 @@ def score_transaction(record: dict) -> dict:
     champion needs it (RandomForest, no native NaN support); boosted-tree champions accept
     a real NaN directly, exactly as Notebook 3's own score_transaction does.
     """
+    if champion_model is None:
+        raise HTTPException(status_code=503, detail=f"Model not loaded: {MODEL_LOAD_ERROR}")
     rec = dict(record)
     if rec.get(_NAN_PRONE_COL) is None:
         rec[_NAN_PRONE_COL] = math.nan
@@ -257,6 +277,9 @@ def score_transaction(record: dict) -> dict:
 app = FastAPI(title=f"BP4 Structuring & Smurfing Scoring Service ({DATASET_VARIANT})")
 _limiter = harden_app(app, "bp4_scoring_service")
 wire_metrics_endpoint(app)
+record_model_status(
+    "bp4_scoring_service", loaded=champion_model is not None, integrity_failure=_MODEL_INTEGRITY_FAILED
+)
 
 
 def _readiness_checks() -> dict[str, bool]:
@@ -264,17 +287,20 @@ def _readiness_checks() -> dict[str, bool]:
     docstring for why this is distinct from /health in this architecture."""
     return {
         "champion_model_loaded": champion_model is not None,
+        "model_fingerprint_verified": MODEL_LOAD_ERROR is None,
         "feature_cols_loaded": len(FEATURE_COLS) > 0,
     }
 
 
-wire_readiness_endpoint(app, _readiness_checks)
+wire_readiness_endpoint(app, _readiness_checks, lambda: MODEL_LOAD_ERROR)
 
 
 @app.get("/health")
 def health() -> dict:
     return {
-        "status": "ok",
+        "status": "ok" if champion_model is not None else "degraded",
+        "model_loaded": champion_model is not None,
+        "model_load_error": MODEL_LOAD_ERROR,
         "dataset_variant": DATASET_VARIANT,
         "champion_name": CHAMPION_NAME,
         "selected_threshold": SELECTED_THRESHOLD,
@@ -289,6 +315,7 @@ def health() -> dict:
 def score_endpoint(request: Request, txn: TxnFeatures, _caller: str = Depends(require_api_key)) -> dict:
     payload = txn.model_dump()
     result = score_transaction(payload)
+    record_decision("bp4_scoring_service", result["is_flagged"])
     # Scoring-to-alert integration (requirement 1): only attempted when the caller supplied
     # entity_ref -- a caller that does not is byte-identical to this service's pre-integration
     # behavior (see maybe_generate_and_dispatch_alert()'s own docstring for every skip path).
@@ -309,3 +336,30 @@ def score_endpoint(request: Request, txn: TxnFeatures, _caller: str = Depends(re
     if alert_result is not None:
         result["alert"] = alert_result
     return result
+
+
+SERVICE_NAME = "bp4_scoring_service"
+MAX_BATCH = int(os.environ.get("AML_RISKIQ_MAX_BATCH", "1000"))
+TxnFeaturesBatch = create_model("TxnFeaturesBatch", items=(list[TxnFeatures], ...))  # type: ignore[call-overload]
+
+
+@app.post("/score/batch")
+@_limiter.limit(score_rate_limit())
+def score_batch_endpoint(
+    request: Request, batch: TxnFeaturesBatch, _caller: str = Depends(require_api_key)  # type: ignore[valid-type]
+) -> dict:
+    """Bulk scoring for back-testing and file-based reviews: the same per-record code path as
+    /score, at most AML_RISKIQ_MAX_BATCH records (413 above that, 422 for an empty batch).
+    Deliberately does NOT dispatch case-management alerts -- alerting stays on the real-time
+    /score route, so a bulk re-score can never flood the investigator queue."""
+    items = batch.items  # type: ignore[attr-defined]
+    if not items:
+        raise HTTPException(status_code=422, detail="batch must contain at least one record")
+    if len(items) > MAX_BATCH:
+        raise HTTPException(status_code=413, detail=f"batch larger than {MAX_BATCH} records")
+    results = []
+    for item in items:
+        result = score_transaction(item.model_dump())
+        record_decision(SERVICE_NAME, result["is_flagged"])
+        results.append(result)
+    return {"count": len(results), "results": results}

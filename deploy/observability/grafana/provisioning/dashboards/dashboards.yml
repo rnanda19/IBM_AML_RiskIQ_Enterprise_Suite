@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: aml-riskiq
+    folder: AML RiskIQ
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

@@ -1,0 +1,36 @@
+name: Model risk finding
+description: Raise a validation or monitoring finding against a BP1-BP5 champion or the BP3 rule.
+title: "finding: "
+labels: [model-risk, finding]
+body:
+  - type: dropdown
+    id: bp
+    attributes:
+      label: Business problem
+      options: [BP1, BP2, BP3, BP4, BP5, BP6 rollup]
+    validations: {required: true}
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [High - limits use of the model, Medium - fix before next validation, Low - improvement]
+    validations: {required: true}
+  - type: dropdown
+    id: type
+    attributes:
+      label: Finding type
+      options: [Conceptual soundness, Leakage / split design, Data quality, Performance, Stability / drift, Threshold / routing, Implementation, Documentation]
+    validations: {required: true}
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Criterion, threshold, observed value, and the notebook or saved report it comes from.
+    validations: {required: true}
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Proposed remediation, owner and due date
+  - type: markdown
+    attributes:
+      value: "Validation gates are set before modelling and are never lowered to close a finding."

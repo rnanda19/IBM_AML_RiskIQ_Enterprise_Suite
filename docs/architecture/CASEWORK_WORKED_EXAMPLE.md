@@ -15,7 +15,7 @@ python3 docs/architecture/examples/casework_worked_example.py
 
 This demonstrates the **plumbing** this review's P2 item asked for -- "one alert from
 scoring through investigation, disposition and audit reconstruction" -- using the real,
-tested `casework` package introduced earlier this session
+tested `casework` package introduced earlier in that development pass
 (see [`INVESTIGATOR_WORKFLOW.md`](INVESTIGATOR_WORKFLOW.md)).
 
 It is **not** a real detection. Step 1's `/score` response is a synthetic, hand-picked
