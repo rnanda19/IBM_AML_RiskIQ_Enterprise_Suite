@@ -33,6 +33,7 @@ check: lint bandit test ## everything CI runs on Python code
 	python scripts/check_notebook_syntax.py
 	python scripts/check_docker_copy_paths.py
 	python scripts/build_site.py --check
+	python scripts/check_report_consistency.py
 
 lock:            ## regenerate requirements.txt from requirements.in
 	pip-compile requirements.in --output-file=requirements.txt

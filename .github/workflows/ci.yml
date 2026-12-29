@@ -85,7 +85,7 @@ jobs:
       - run: python scripts/check_docker_copy_paths.py
 
   site:
-    name: Website and README are current
+    name: Website, README and cross-format consistency
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -94,6 +94,11 @@ jobs:
           python-version: "3.12"
       - run: python scripts/build_site.py --check
       - run: python scripts/build_site.py --deploy _site
+      - name: Cross-format consistency (saved results vs HTML, PDF, PowerPoint, Excel, Word, cards, README, site)
+        run: |
+          pip install pypdf python-docx python-pptx openpyxl
+          python scripts/check_report_consistency.py --output consistency_report.md
+          cat consistency_report.md >> "$GITHUB_STEP_SUMMARY"
 
   infrastructure:
     name: Compose, Kubernetes and observability validation

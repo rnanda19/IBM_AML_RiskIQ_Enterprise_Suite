@@ -34,7 +34,7 @@ released as a signed, digest-pinned image with Kubernetes, Prometheus/Grafana/Al
 |---|---|---|
 | BP1 transaction monitoring test PR-AUC | **0.1242** | XGBoost; precision 14.2%, recall 17.9% at the saved threshold 0.9798; 242x the random baseline; verdict PASS |
 | BP2 typology macro-F1 | **0.4440** | RandomForest over 5 typologies vs 0.0812 for the single-typology baseline; CV mean 0.4637; verdict PASS |
-| BP3 network lift | **3.19x** | 2-hop proximity rule (no trained model); bootstrap 95% CI [3.157x, 3.219x] over a 1.157% base rate; 2,032,095 accounts, 4,363,197 edges |
+| BP3 network lift | **3.19x** | 2-hop proximity rule (no trained model); bootstrap 95% CI [3.157x, 3.219x] over a 1.157% base rate; 2,032,095 accounts, 4,363,197 edges; verdict PASS |
 | BP4 structuring test PR-AUC | **0.1253** | XGBoost; precision 8.6%, recall 30.5% at the saved threshold 0.9793; 244x the random baseline; verdict PASS |
 | BP5 cross-border test PR-AUC | **0.1399** | XGBoost; precision 17.6%, recall 18.3% at the saved threshold 0.9814; 273x the random baseline; verdict PASS |
 | BP6 reconciliation gate | **PASS** | pure rollup of BP1-BP5; 5 of 5 BP verdicts PASS; every total reconciles exactly |
@@ -169,7 +169,7 @@ an explicitly labeled ASSUMPTION -- see `reports/bp6_enterprise_compliance_monit
 **Reports:** [Live Dashboard](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp6/BP6_Platform_Rollup_Dashboard.html) &middot; [Word Report](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp6/BP6_Platform_Rollup_Report.docx) &middot; [Excel Workbook](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp6/BP6_Platform_Rollup_Workbook.xlsx) &middot; [PowerPoint Deck](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp6/BP6_Platform_Rollup_Deck.pptx) &middot; [PDF Export](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp6/BP6_Platform_Rollup_Report.pdf)
 
 ### [BP1 -- Transaction Monitoring & Suspicious Activity Detection](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp1/BP1_Compliance_Impact_Dashboard.html)
-Dataset label: `Is Laundering` (synthetic transactions). Champion **XGBoost**, reported test PR-AUC **0.1242**. This is a dataset-specific benchmark, not evidence of live-bank performance. The financial-impact illustration estimates investigator time and potential exposure using documented assumptions; it is not realized savings, and the number of examples is synthetic.
+Dataset label: `Is Laundering` (synthetic transactions). Champion **XGBoost**, test PR-AUC **0.1242** (precision 14.2%, recall 17.9% at the saved threshold 0.9798), verdict **PASS**. This is a dataset-specific benchmark, not evidence of live-bank performance. The report includes an illustrative **$4.79M** ($4,792,239) investigator-capacity scenario (294,907 fewer false-positive alerts, 73,727 estimated hours) and a **$15.95M** ($15,950,000) regulatory-exposure scenario from +319 additional positive-labelled examples; these are assumptions, not realized savings, and the examples are synthetic.
 **Reports:** [Live Dashboard](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp1/BP1_Compliance_Impact_Dashboard.html) &middot; [Word Report](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp1/BP1_Compliance_Impact_Report.docx) &middot; [Excel Workbook](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp1/BP1_Compliance_Impact_Workbook.xlsx) &middot; [PowerPoint Deck](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp1/BP1_Compliance_Impact_Deck.pptx)
 
 ### [BP2 -- Typology & Red-Flag Pattern Detection](https://rnanda19.github.io/IBM_AML_RiskIQ_Enterprise_Suite/bp2/BP2_Compliance_Impact_Dashboard.html)
@@ -230,7 +230,7 @@ renamed or reorganized once notebooks start writing paths into it. At a glance:
 ## How to Run
 ```bash
 make install           # pip install -r requirements.txt && pip install -e .
-make check             # lint + mypy + bandit + 481 tests (real committed artifacts) + notebook syntax + site current
+make check             # lint + mypy + bandit + 485 tests (real committed artifacts) + notebook syntax + site current
 
 # the full stack: 5 scoring services, case management, Prometheus :9090, Alertmanager :9093, Grafana :3000
 docker compose up -d --build
@@ -258,7 +258,7 @@ defaults are labelled `dev-only-*` placeholders - see `SECRETS_MANAGEMENT.md` an
 ## Engineering & Testing
 | Area | What is in place (v1.2.0) |
 |---|---|
-| Tests | **481** (`pytest`) on Python 3.11 and 3.12 - scoring services against the **real committed champions** (fingerprint-verified load, real scores, batch == single, a tampered copy is refused), gateway controls, RBAC, casework store and hash chain, scoring-to-alert integration, reporting, data-quality and drift monitors, site and operations layer |
+| Tests | **485** (`pytest`) on Python 3.11 and 3.12 - scoring services against the **real committed champions** (fingerprint-verified load, real scores, batch == single, a tampered copy is refused), gateway controls, RBAC, casework store and hash chain, scoring-to-alert integration, reporting, data-quality and drift monitors, site and operations layer |
 | Model integrity | every artifact has a SHA-256 sidecar checked before unpickling; refused artifact = degraded service, `/ready` 503 ([ADR 0001](docs/adr/0001-verify-artifact-fingerprint-before-loading.md)) |
 | API gateway | named rotatable keys (constant-time), per-client rate limits with `Retry-After`, security headers incl. CORP, validated `X-Request-ID`, JSON logs with no identity or feature values, Prometheus `/metrics` with a latency histogram, `/health` + `/ready`, finite-number validation, `/score/batch` limit |
 | Containers | digest-pinned `python:3.11-slim`, uid/gid 10001, read-only root, HEALTHCHECK, one worker, fail-closed auth; each image built, smoke-tested and **k6 load-tested in CI (p95 < 50 ms)** - BP1/BP4/BP5 at 100, BP2 at 50 and BP3 at 200 requests/s |

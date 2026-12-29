@@ -30,6 +30,8 @@ imbalanced-learn>=0.12
 python-docx>=1.1
 openpyxl>=3.1
 python-pptx>=0.6.23
+# Cross-format consistency check (scripts/check_report_consistency.py reads the BP6 PDF)
+pypdf>=7.4
 matplotlib>=3.9
 
 # Service layer (optional -- BP1/BP2/BP4/BP5 scoring APIs + BP3's rule service; BP6 is a pure rollup/reporting batch job, no API)
