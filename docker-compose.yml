@@ -51,14 +51,13 @@
 # placeholder (the same discipline the existing per-service compose files already use for
 # AML_RISKIQ_API_KEYS). Override every one of them via a real .env file or your secrets
 # manager before running this anywhere reachable by anyone but you.
-# AML_RISKIQ_REQUIRE_AUTH=true is baked into every image already (fail-closed default,
+# Every service refuses to start without AML_RISKIQ_API_KEYS (secure by default in the code,
 # see each Dockerfile) and is never disabled here.
 
 x-case-dispatch-env: &case-dispatch-env
   AML_RISKIQ_CASE_SERVICE_URL: "http://case-management:8005"
   AML_RISKIQ_CASE_SERVICE_API_KEY: "${CASE_SERVICE_CLIENT_KEY:-dev-only-case-client-key}"
   AML_RISKIQ_ALERT_OUTBOX_DIR: "/app/data/alert_outbox"
-  AML_RISKIQ_REQUIRE_AUTH: "true"
   AML_RISKIQ_SCORE_RATE_LIMIT: "${AML_RISKIQ_SCORE_RATE_LIMIT:-600/minute}"
 
 x-hardened: &hardened

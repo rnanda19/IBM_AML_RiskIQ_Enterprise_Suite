@@ -230,14 +230,14 @@ renamed or reorganized once notebooks start writing paths into it. At a glance:
 ## How to Run
 ```bash
 make install           # pip install -r requirements.txt && pip install -e .
-make check             # lint + mypy + bandit + 478 tests (real committed artifacts) + notebook syntax + site current
+make check             # lint + mypy + bandit + 481 tests (real committed artifacts) + notebook syntax + site current
 
 # the full stack: 5 scoring services, case management, Prometheus :9090, Alertmanager :9093, Grafana :3000
 docker compose up -d --build
 python scripts/smoke_test.py --service bp1 --url http://127.0.0.1:8000 --key dev-only-bp1-key
 
-# one service from source (open mode only for local development)
-uvicorn src.aml_riskiq.serving.bp1_scoring_service:app --port 8000
+# one service from source (open mode needs the explicit local-development opt-out)
+AML_RISKIQ_DEV_OPEN_MODE=1 uvicorn src.aml_riskiq.serving.bp1_scoring_service:app --port 8000
 
 # Kubernetes (staging and production overlays, Kyverno signature policy)
 kubectl apply -k deploy/k8s/overlays/production
@@ -248,7 +248,7 @@ python mlops/register_model.py            # MLflow: alias "champion" only when b
 python orchestration/pipeline_flow.py --plan   # Prefect: 21 notebook steps; --serve-monitoring for the monthly drift check
 python agents/mcp_server.py               # read-only MCP tools for AI agents
 ```
-**Keys.** Every image sets `AML_RISKIQ_REQUIRE_AUTH=true` and refuses to start without `AML_RISKIQ_API_KEYS`. Entries
+**Keys.** Every service refuses to start without `AML_RISKIQ_API_KEYS` (secure by default; `AML_RISKIQ_DEV_OPEN_MODE=1` is a local-development-only opt-out that no image sets). Entries
 may be named and rotatable - `client=role:key` (two entries for one client during a rotation) - or the older
 `role:key` / bare `key`. BP1-BP5 accept any valid key on `/score` and `/score/batch`; the **Case Management Service**
 enforces 4 roles (`analyst`/`investigator`/`compliance_officer`/`admin`, see `docs/security/RBAC.md`). Rate limits
@@ -258,7 +258,7 @@ defaults are labelled `dev-only-*` placeholders - see `SECRETS_MANAGEMENT.md` an
 ## Engineering & Testing
 | Area | What is in place (v1.2.0) |
 |---|---|
-| Tests | **478** (`pytest`) on Python 3.11 and 3.12 - scoring services against the **real committed champions** (fingerprint-verified load, real scores, batch == single, a tampered copy is refused), gateway controls, RBAC, casework store and hash chain, scoring-to-alert integration, reporting, data-quality and drift monitors, site and operations layer |
+| Tests | **481** (`pytest`) on Python 3.11 and 3.12 - scoring services against the **real committed champions** (fingerprint-verified load, real scores, batch == single, a tampered copy is refused), gateway controls, RBAC, casework store and hash chain, scoring-to-alert integration, reporting, data-quality and drift monitors, site and operations layer |
 | Model integrity | every artifact has a SHA-256 sidecar checked before unpickling; refused artifact = degraded service, `/ready` 503 ([ADR 0001](docs/adr/0001-verify-artifact-fingerprint-before-loading.md)) |
 | API gateway | named rotatable keys (constant-time), per-client rate limits with `Retry-After`, security headers incl. CORP, validated `X-Request-ID`, JSON logs with no identity or feature values, Prometheus `/metrics` with a latency histogram, `/health` + `/ready`, finite-number validation, `/score/batch` limit |
 | Containers | digest-pinned `python:3.11-slim`, uid/gid 10001, read-only root, HEALTHCHECK, one worker, fail-closed auth; each image built, smoke-tested and **k6 load-tested in CI (p95 < 50 ms)** - BP1/BP4/BP5 at 100, BP2 at 50 and BP3 at 200 requests/s |

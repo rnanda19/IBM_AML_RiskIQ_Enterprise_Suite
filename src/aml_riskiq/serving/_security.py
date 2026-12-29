@@ -26,7 +26,10 @@ What this module provides, and the honest limits of each:
      is standard practice -- `/health` here returns no transaction data, only service metadata
      that was already public in this repo's own saved validation reports.
 
-2. FAIL-CLOSED PRODUCTION GATE (`AML_RISKIQ_REQUIRE_AUTH`)
+2. FAIL-CLOSED BY DEFAULT (v1.2.0; `AML_RISKIQ_DEV_OPEN_MODE` is the only opt-out)
+   - Since v1.2.0 a service with no AML_RISKIQ_API_KEYS refuses to start unless the explicit
+     local-development opt-out AML_RISKIQ_DEV_OPEN_MODE=1 is set (the test suite sets it in
+     tests/conftest.py). The historical notes below describe the earlier opt-in gate.
    - Open mode above is a deliberate default so local dev / CI / pytest stay green with zero
      setup -- but that same default is wrong for a real deployment, where an operator who
      forgot to set AML_RISKIQ_API_KEYS should get a hard failure at startup, not a service
@@ -122,6 +125,9 @@ API_KEYS_ENV_VAR = "AML_RISKIQ_API_KEYS"
 RATE_LIMIT_ENV_VAR = "AML_RISKIQ_SCORE_RATE_LIMIT"
 CASE_RATE_LIMIT_ENV_VAR = "AML_RISKIQ_CASE_RATE_LIMIT"
 REQUIRE_AUTH_ENV_VAR = "AML_RISKIQ_REQUIRE_AUTH"
+# v1.2.0: auth is required by DEFAULT. Open mode (no API keys) is allowed only when this explicit
+# local-development opt-out is set; container images never set it.
+DEV_OPEN_MODE_ENV_VAR = "AML_RISKIQ_DEV_OPEN_MODE"
 DEFAULT_SCORE_RATE_LIMIT = "60/minute"
 # Higher default than /score: case-management routes are typically called by a human
 # investigator working a queue, not a high-throughput scoring pipeline.
@@ -233,9 +239,12 @@ def _truthy(value: str | None) -> bool:
 
 
 def _require_auth_enabled() -> bool:
-    """Whether AML_RISKIQ_REQUIRE_AUTH is set to a truthy value. Re-read on every call, same
-    monkeypatch-friendliness as _configured_api_keys()."""
-    return _truthy(os.environ.get(REQUIRE_AUTH_ENV_VAR))
+    """Whether a missing key set must stop the service. Secure by default (v1.2.0): True unless the
+    explicit local-development opt-out AML_RISKIQ_DEV_OPEN_MODE is truthy; AML_RISKIQ_REQUIRE_AUTH=true
+    still forces it on even when the opt-out is set. Re-read on every call (monkeypatch-friendly)."""
+    if _truthy(os.environ.get(REQUIRE_AUTH_ENV_VAR)):
+        return True
+    return not _truthy(os.environ.get(DEV_OPEN_MODE_ENV_VAR))
 
 
 def _key_fingerprint(key: str) -> str:
@@ -329,17 +338,16 @@ def warn_if_open_mode(service_name: str) -> None:
         return
     if _require_auth_enabled():
         raise RuntimeError(
-            f"[{service_name}] REFUSING TO START: {REQUIRE_AUTH_ENV_VAR} is set but "
+            f"[{service_name}] REFUSING TO START: authentication is required by default and "
             f"{API_KEYS_ENV_VAR} is unset/empty. Set {API_KEYS_ENV_VAR} to a comma-separated "
-            "list of keys, or unset AML_RISKIQ_REQUIRE_AUTH to run in open mode (not "
-            "recommended outside local development)."
+            f"list of keys, or, for local development only, set {DEV_OPEN_MODE_ENV_VAR}=1 to run "
+            "in open mode."
         )
     print(
         f"[{service_name}] WARNING: {API_KEYS_ENV_VAR} is not set -- this service is "
         "running WITHOUT API-key auth (open mode). Set AML_RISKIQ_API_KEYS to a "
-        f"comma-separated list of keys to require authentication on protected endpoints, or "
-        f"set {REQUIRE_AUTH_ENV_VAR}=true to make a missing key set a hard startup failure "
-        "instead of a warning.",
+        f"comma-separated list of keys to require authentication on protected endpoints "
+        f"({DEV_OPEN_MODE_ENV_VAR} is set - local development only).",
         file=sys.stderr,
     )
 
@@ -791,6 +799,7 @@ __all__ = [
     "API_KEYS_ENV_VAR",
     "RATE_LIMIT_ENV_VAR",
     "REQUIRE_AUTH_ENV_VAR",
+    "DEV_OPEN_MODE_ENV_VAR",
     "DEFAULT_KEY_ROLE",
     "ADMIN_ROLE",
     "require_api_key",

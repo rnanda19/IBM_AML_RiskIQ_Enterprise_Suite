@@ -12,6 +12,8 @@ a prior customer-intelligence-focused enterprise platform in this same methodolo
   unpickling it; `aml_riskiq_model_loaded` and `aml_riskiq_model_integrity_failures_total` expose it.
 - **Correction:** `MODEL_REGISTRY.md` listed BP2's champion as 24,723,702 bytes / `ce0d4b01...`; the committed file is
   24,723,780 bytes / `138fc594...` (the hash the new sidecar records and the tests verify).
+- **Secure by default:** a service without `AML_RISKIQ_API_KEYS` refuses to start unless the explicit
+  local-development opt-out `AML_RISKIQ_DEV_OPEN_MODE=1` is set (images no longer need an `ENV` flag).
 - **Gateway:** named rotatable keys (`client=role:key`), constant-time matching against every key, per-client rate
   limits with `Retry-After`, security headers (incl. `Cross-Origin-Resource-Policy`), validated `X-Request-ID`, JSON
   log lines with no IP, client, key fingerprint or feature value, latency histogram by route template, per-client and

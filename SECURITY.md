@@ -16,7 +16,7 @@ production deployment holding real customer data.
 | Control | Where | Verified by |
 |---|---|---|
 | Model artifacts verified by SHA-256 before unpickling; refused artifact = degraded service, `/ready` 503 | `src/aml_riskiq/serving/_integrity.py`, `models/**/*.sha256` | `tests/integration/test_real_artifact_services.py` (real models, tampered copy) |
-| Named, rotatable API keys (`client=role:key`), constant-time compare, fail-closed images | `serving/_security.py`, Dockerfiles (`AML_RISKIQ_REQUIRE_AUTH=true`) | `tests/unit/test_security*.py`, CI container job |
+| Named, rotatable API keys (`client=role:key`), constant-time compare, fail-closed by default (open mode only with `AML_RISKIQ_DEV_OPEN_MODE=1`) | `serving/_security.py` | `tests/unit/test_security*.py`, CI container job |
 | Per-client rate limit with `Retry-After` | `serving/_security.py` (slowapi) | `tests/unit/test_security_v120.py` |
 | Security headers incl. CSP, `X-Frame-Options`, `Cross-Origin-Resource-Policy`, `no-store` | `serving/_security.py` | tests, smoke test, ZAP scan |
 | Request ids validated (`[A-Za-z0-9._-]{1,64}`), JSON logs without identity or feature values | `serving/_security.py` | `tests/unit/test_security_v120.py` |

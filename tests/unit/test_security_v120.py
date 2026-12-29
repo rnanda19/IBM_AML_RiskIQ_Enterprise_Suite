@@ -124,8 +124,6 @@ def test_security_headers_on_every_response(sec):
     resp = client.get("/health")
     for name, value in sec.SECURITY_HEADERS.items():
         assert resp.headers[name] == value
-    docs = client.get("/docs")
-    assert "cdn.jsdelivr.net" in docs.headers["Content-Security-Policy"]
 
 
 def test_latency_histogram_is_cumulative(sec):
@@ -138,3 +136,27 @@ def test_latency_histogram_is_cumulative(sec):
     assert 'aml_riskiq_request_duration_seconds_bucket{service="svc",path="/x",le="0.1"} 2' in text
     assert 'aml_riskiq_request_duration_seconds_bucket{service="svc",path="/x",le="+Inf"} 2' in text
     assert 'aml_riskiq_request_duration_seconds_count{service="svc",path="/x"} 2' in text
+
+
+def test_auth_is_required_by_default_without_the_dev_opt_out(sec, monkeypatch):
+    """Secure by default: no keys and no explicit AML_RISKIQ_DEV_OPEN_MODE -> refuse to start."""
+    monkeypatch.delenv("AML_RISKIQ_DEV_OPEN_MODE", raising=False)
+    assert sec._require_auth_enabled() is True
+    with pytest.raises(RuntimeError, match="REFUSING TO START"):
+        sec.harden_app(FastAPI(), "default-secure-test")
+
+
+def test_require_auth_true_overrides_the_dev_opt_out(sec, monkeypatch):
+    monkeypatch.setenv("AML_RISKIQ_REQUIRE_AUTH", "true")
+    assert sec._require_auth_enabled() is True
+
+
+def test_csp_on_docs_allows_only_the_swagger_cdn(sec):
+    client = TestClient(_app(sec))
+    directives = {
+        part.strip().split()[0]: part.strip().split()[1:]
+        for part in client.get("/docs").headers["Content-Security-Policy"].split(";")
+        if part.strip()
+    }
+    assert directives["script-src"] == ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"]
+    assert directives["frame-ancestors"] == ["'none'"]

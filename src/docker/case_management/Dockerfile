@@ -4,7 +4,7 @@
 #   - slim base image pinned by digest; only the service runtime dependencies (requirements-service.txt)
 #   - non-root uid/gid 10001; read-only root filesystem except the case database volume
 #     (/app/data/case_management -- mount a persistent volume there) and /tmp
-#   - fail-closed auth: refuses to start unless AML_RISKIQ_API_KEYS is configured
+#   - fail-closed auth (the code default): refuses to start unless AML_RISKIQ_API_KEYS is configured
 #   - one Uvicorn worker per container: the SQLite store has exactly one writer
 FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
 
@@ -23,8 +23,7 @@ RUN groupadd --gid 10001 app \
 COPY --chown=10001:10001 src/ ./src/
 COPY --chown=10001:10001 PROJECT_STRUCTURE_LOCKED.md .
 
-ENV AML_RISKIQ_REQUIRE_AUTH=true \
-    AML_RISKIQ_SUITE_ROOT=/app \
+ENV AML_RISKIQ_SUITE_ROOT=/app \
     AML_RISKIQ_CASE_DB_PATH=/app/data/case_management/casework.db
 
 USER 10001:10001

@@ -9,7 +9,7 @@
 #     that does not match its fingerprint (a pickle can run code) and reports itself not ready (/ready 503)
 #   - non-root uid/gid 10001 (matches the Kubernetes securityContext); runs with a read-only root filesystem
 #     (only /tmp is writable: alert outbox and Python temp files)
-#   - fail-closed auth: refuses to start unless AML_RISKIQ_API_KEYS is configured
+#   - fail-closed auth (the code default): refuses to start unless AML_RISKIQ_API_KEYS is configured
 #   - one Uvicorn worker per container: scale out with replicas, which also keeps the Prometheus counters exact
 FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
 
@@ -29,8 +29,7 @@ COPY --chown=10001:10001 src/ ./src/
 COPY --chown=10001:10001 models/bp4_structuring_smurfing_detection/bp4_notebook3_champion_li_medium.pkl models/bp4_structuring_smurfing_detection/bp4_notebook3_champion_li_medium.pkl.sha256 ./models/bp4_structuring_smurfing_detection/
 COPY --chown=10001:10001 reports/bp4_structuring_smurfing_detection/bp4_notebook3_validation_report_li_medium.json ./reports/bp4_structuring_smurfing_detection/bp4_notebook3_validation_report_li_medium.json
 
-ENV AML_RISKIQ_REQUIRE_AUTH=true \
-    AML_RISKIQ_SUITE_ROOT=/app \
+ENV AML_RISKIQ_SUITE_ROOT=/app \
     AML_RISKIQ_ALERT_OUTBOX_DIR=/tmp/alert_outbox \
     BP4_CHAMPION_MODEL_PATH=/app/models/bp4_structuring_smurfing_detection/bp4_notebook3_champion_li_medium.pkl \
     BP4_DATASET_VARIANT=LI-Medium
